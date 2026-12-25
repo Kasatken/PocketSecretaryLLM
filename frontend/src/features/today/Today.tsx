@@ -171,7 +171,7 @@ function EventCard({ event: e, state, now }: { event: CalEvent; state: 'done' | 
     <li
       ref={card}
       className={cx(s.card, e.isBreak && s.pause, ghost && s.ghost)}
-      data-card
+      data-card={state === 'missed' ? 'full' : ''} // кнопка «На завтра» есть только у пропущенных
       data-flip={e.id}
       data-flip-enter="none"
       data-event={e.id}

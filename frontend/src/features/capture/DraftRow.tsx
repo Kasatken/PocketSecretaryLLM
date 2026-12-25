@@ -25,7 +25,7 @@ export function DraftRow({ draft: d, onEdit, onRemove, foreign }: Props) {
   const start = !foreign && d.date && d.time ? atMinute(fromKey(d.date), minuteOf(d.time)) : undefined
   const clash = useClash(start, start && new Date(start.getTime() + minutes * 60_000))
   return (
-    <li className={s.row} data-draft data-card style={{ '--tone': toneVar(d.color_id ? Number(d.color_id) : d.high ? 11 : 5) } as CSSProperties}>
+    <li className={s.row} data-draft data-card="full" style={{ '--tone': toneVar(d.color_id ? Number(d.color_id) : d.high ? 11 : 5) } as CSSProperties}>
       <div className={s.main}>
         <span className={s.title}>{d.title}</span>
         {clash ? (

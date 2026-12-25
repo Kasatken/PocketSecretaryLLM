@@ -93,9 +93,9 @@
   --r-l: 22px;
   --r-pocket: 30px;
 
-  /* Вещи лежат на ткани: ближняя тень плотная, дальняя мягкая */
-  --lift-1: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 2px 3px rgba(5, 18, 11, 0.28), 0 12px 22px -14px rgba(5, 18, 11, 0.6);
-  --lift-2: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 4px 8px rgba(5, 18, 11, 0.3), 0 36px 60px -24px rgba(5, 18, 11, 0.75);
+  /* Вещи лежат на ткани. Размытие держим небольшим: широкие тени — самое дорогое для видеокарты на Retina-экране. */
+  --lift-1: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 5px 10px -4px rgba(5, 18, 11, 0.55);
+  --lift-2: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 16px 28px -12px rgba(5, 18, 11, 0.72);
 
   /* Строчка: горизонтальная и вертикальная */
   --stitch: repeating-linear-gradient(90deg, var(--thread) 0 9px, transparent 9px 15px);
@@ -225,15 +225,22 @@
   color: var(--ink);
 }
 
-/* ── Карточка дела ── */
+/* ── Карточка дела ──
+   Их на экране десятки, поэтому маленькой положены только фон и чернила. Полный набор — у data-card='full':
+   там внутри есть кнопки и поля, и цвета для них смешиваются из цвета карточки. */
 [data-card] {
   color-scheme: light;
   --ground: var(--tone);
+  --ink: var(--card-ink);
+  background-color: var(--tone);
+  color: var(--card-ink);
+}
+
+[data-card='full'] {
   --paper: color-mix(in oklab, var(--tone), white 52%);
   --paper-2: color-mix(in oklab, var(--tone), white 30%);
   --paper-3: color-mix(in oklab, var(--tone), var(--card-ink) 13%);
   --line: color-mix(in oklab, var(--tone), var(--card-ink) 26%);
-  --ink: var(--card-ink);
   --ink-2: color-mix(in oklab, var(--card-ink), var(--tone) 14%);
   --ink-3: color-mix(in oklab, var(--card-ink), var(--tone) 22%);
   --leaf: var(--card-ink);
@@ -243,8 +250,6 @@
   --alert: var(--card-ink);
   --alert-wash: color-mix(in oklab, var(--tone), var(--card-ink) 13%);
   --brass-ink: var(--card-ink);
-  background-color: var(--tone);
-  color: var(--ink);
 }
 
 @media (min-width: 1081px) {

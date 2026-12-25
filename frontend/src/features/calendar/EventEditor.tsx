@@ -148,7 +148,7 @@ function Editor({ event: e, open, escaped }: EditorProps) {
   }
 
   return (
-    <form className={s.editor} data-card onSubmit={submit} style={{ '--tone': toneVar(e.tone) } as CSSProperties}>
+    <form className={s.editor} data-card="full" onSubmit={submit} style={{ '--tone': toneVar(e.tone) } as CSSProperties}>
       <textarea
         className={s.title}
         value={title}

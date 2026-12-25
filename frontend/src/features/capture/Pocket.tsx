@@ -27,7 +27,7 @@ import { usePreview } from './usePreview'
 import s from './Pocket.module.css'
 
 /** Причины, при которых ИИ не поможет: сначала нужно дописать или сделать иначе. */
-const NOT_FOR_AI = new Set(['no_title', 'question', 'edit', 'empty'])
+const NOT_FOR_AI = new Set(['no_title', 'question', 'edit', 'empty', 'number'])
 
 const EXAMPLES = ['завтра в 15 созвон с Аней на полчаса', 'купить молоко вечером', 'в пятницу с 10 до 12 воркшоп']
 
@@ -82,7 +82,7 @@ export function Pocket({ pending }: { pending: number }) {
     [parsed, edits, slot],
   )
   // Правка времени руками снимает сомнения разбора.
-  const settled = parsed?.reason === 'unclear' && drafts.length > 0 && drafts.every(({ index }) => edits[index])
+  const settled = (parsed?.reason === 'unclear' || parsed?.reason === 'number') && drafts.length > 0 && drafts.every(({ index }) => edits[index])
   const ready = Boolean(parsed && (parsed.ready || settled) && drafts.length)
   const forAi = Boolean(parsed && !ready && !NOT_FOR_AI.has(parsed.reason))
 
@@ -316,9 +316,10 @@ export function Pocket({ pending }: { pending: number }) {
             ))}
           </ul>
         ) : null}
+        {parsed?.ask && !ready ? <AskNumber key={error ? 'again' : 'first'} text={text} ask={parsed.ask} onAnswer={(next) => { setPocketText(next); setError(null); input.current?.focus() }} onPlain={() => void submit('as-is')} busy={Boolean(busy)} /> : null}
         <div className={s.foot}>
           <p className={cx(s.note, error && s.noteError)} role={error ? 'alert' : undefined}>
-            {error ? error.text : ready ? '' : REASON_TEXT[parsed?.reason ?? '']}
+            {error && !parsed?.ask ? error.text : ready || parsed?.ask ? '' : REASON_TEXT[parsed?.reason ?? '']}
             {error?.code === 'google_not_linked' || error?.code === 'google_access' ? (
               <>
                 {' '}
@@ -490,6 +491,29 @@ function Stages({ stage, onCancel }: { stage: Stage; onCancel: () => void }) {
       </ol>
       <Button look="quiet" onClick={onCancel}>
         Скрыть
+      </Button>
+    </div>
+  )
+}
+
+/** «Ужин 19» — девятнадцатое или семь вечера? Ответ дописывается прямо в фразу: видно, как сказать сразу. */
+function AskNumber({ text, ask, onAnswer, onPlain, busy }: { text: string; ask: NonNullable<Parsed['ask']>; onAnswer: (text: string) => void; onPlain: () => void; busy: boolean }) {
+  const n = text.slice(ask.from, ask.to)
+  const hour = Number(n) < 24
+  return (
+    <div className={s.ask} role="group" aria-label={`Что значит ${n}`}>
+      <p>{n} — это</p>
+      {/* Первым — более вероятное: «ужин 19» чаще про семь вечера, а «купить подарки 30» часом быть не может */}
+      {hour ? (
+        <Button look="primary" onClick={() => onAnswer(`${text.slice(0, ask.from)}в ${text.slice(ask.from)}`)}>
+          {plural(Number(n), 'час', 'часа', 'часов')}
+        </Button>
+      ) : null}
+      <Button look={hour ? 'soft' : 'primary'} onClick={() => onAnswer(`${text.slice(0, ask.to)} числа${text.slice(ask.to)}`)}>
+        {dayMonth(fromKey(ask.date))}
+      </Button>
+      <Button onClick={onPlain} disabled={busy}>
+        просто число
       </Button>
     </div>
   )

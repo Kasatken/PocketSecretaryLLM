@@ -45,6 +45,15 @@ type scanner struct {
 	now   time.Time
 	today time.Time
 	facts []fact
+	// unsure — во фразе есть число, которое может оказаться и днём, и чем-то ещё
+	unsure bool
+	asked  *askedNumber // какое именно число уточнить у человека
+}
+
+// askedNumber — «ужин 19»: 19-е или семь вечера.
+type askedNumber struct {
+	token int
+	date  time.Time // каким днём оно было бы
 }
 
 func newScanner(text string, now time.Time) *scanner {

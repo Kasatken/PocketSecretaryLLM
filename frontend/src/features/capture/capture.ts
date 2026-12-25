@@ -26,9 +26,10 @@ export type Draft = {
 export type Span = { from: number; to: number; kind: 'date' | 'time' | 'part' | 'duration' | 'priority' }
 
 /** Почему фразу лучше отдать ИИ. */
-export type Reason = '' | 'empty' | 'no_title' | 'planning' | 'recurring' | 'relative' | 'unclear' | 'long' | 'question' | 'edit'
+export type Reason = '' | 'empty' | 'no_title' | 'planning' | 'recurring' | 'relative' | 'unclear' | 'long' | 'question' | 'edit' | 'number'
 
-export type Parsed = { ready: boolean; reason: Reason; tasks: Draft[]; spans: Span[] }
+/** ask — число, которое можно понять по-разному: где оно в тексте и какой это был бы день. */
+export type Parsed = { ready: boolean; reason: Reason; tasks: Draft[]; spans: Span[]; ask?: { from: number; to: number; date: string } }
 
 /** Дело, получившее место в календаре. */
 export type PlacedTask = {

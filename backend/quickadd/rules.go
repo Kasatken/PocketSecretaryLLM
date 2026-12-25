@@ -197,6 +197,8 @@ func Calendar(now time.Time, n int) string {
 func DateHints(text string, now time.Time) []string {
 	s := newScanner(text, now)
 	s.scan()
+	s.bareDays()
+	s.holidays()
 	rs := []rune(text)
 	var out []string
 	for i := range s.facts {

@@ -35,6 +35,14 @@ type Answer struct {
 	Reason Reason  `json:"reason"`
 	Tasks  []Draft `json:"tasks"`
 	Spans  []Mark  `json:"spans"`
+	Ask    *AskDTO `json:"ask,omitempty"`
+}
+
+// AskDTO — число, про которое надо спросить: где оно в тексте и какой это был бы день.
+type AskDTO struct {
+	From int    `json:"from"`
+	To   int    `json:"to"`
+	Date string `json:"date"`
 }
 
 // Answer готовит результат к отправке клиенту.
@@ -45,6 +53,9 @@ func (r Result) Answer() Answer {
 	}
 	for _, s := range r.Spans {
 		a.Spans = append(a.Spans, Mark(s))
+	}
+	if r.Ask != nil {
+		a.Ask = &AskDTO{From: r.Ask.From, To: r.Ask.To, Date: dateText(r.Ask.Date)}
 	}
 	return a
 }

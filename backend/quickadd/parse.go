@@ -71,6 +71,7 @@ const (
 	ReasonLong      Reason = "long"      // длинный связный рассказ
 	ReasonQuestion  Reason = "question"  // вопрос, а не дело
 	ReasonEdit      Reason = "edit"      // просят изменить существующее дело
+	ReasonNumber    Reason = "number"    // «ужин 19»: день, время или количество — Result.Ask
 )
 
 // Result — итог разбора.
@@ -79,6 +80,13 @@ type Result struct {
 	Spans  []Span
 	Ready  bool // можно создавать дела без ИИ
 	Reason Reason
+	Ask    *Ask // какое число уточнить, если Reason == ReasonNumber
+}
+
+// Ask — число, которое можно понять по-разному, и день, которым оно было бы.
+type Ask struct {
+	From, To int // границы числа в тексте, UTF-16
+	Date     time.Time
 }
 
 // Parse разбирает текст относительно момента now (таймзона берётся из now).
@@ -88,6 +96,8 @@ func Parse(text string, now time.Time) Result {
 	}
 	s := newScanner(text, now)
 	s.scan()
+	s.bareDays()
+	s.holidays()
 	groups := s.split()
 	if len(groups) > 4*maxTasks {
 		return Result{Spans: s.spans(text), Reason: ReasonLong}
@@ -97,7 +107,7 @@ func Parse(text string, now time.Time) Result {
 	res := Result{Spans: s.spans(text)}
 	var carry Task // заголовок «завтра:» перед списком
 	carried := false
-	unclear, pending := false, false
+	unclear, pending := s.unsure, false
 	for _, g := range groups {
 		t, ok := s.build(g)
 		if !ok {
@@ -132,6 +142,10 @@ func Parse(text string, now time.Time) Result {
 		res.Reason = reason
 	case len(res.Tasks) == 0:
 		res.Reason = ReasonNoTitle
+	case s.asked != nil:
+		res.Reason = ReasonNumber
+		res.Ask = &Ask{Date: s.asked.date}
+		res.Ask.From, res.Ask.To = utf16Span(text, s.t[s.asked.token].from, s.t[s.asked.token].to)
 	case unclear, pending:
 		res.Reason = ReasonUnclear
 	case len(res.Tasks) > maxTasks:
@@ -915,4 +929,23 @@ func (s *scanner) spans(text string) []Span {
 		out = append(out, Span{From: utf16[s.t[f.from].from], To: utf16[s.t[f.to-1].to], Kind: spanKinds[f.mark]})
 	}
 	return out
+}
+
+// utf16Span переводит границы из рун в UTF-16 — так считает строки JavaScript.
+func utf16Span(text string, from, to int) (int, int) {
+	a, b, i := 0, 0, 0
+	for _, r := range text {
+		n := 1
+		if r > 0xFFFF {
+			n = 2
+		}
+		if i < from {
+			a += n
+		}
+		if i < to {
+			b += n
+		}
+		i++
+	}
+	return a, b
 }

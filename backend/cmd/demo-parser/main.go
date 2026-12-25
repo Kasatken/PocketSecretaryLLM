@@ -48,5 +48,9 @@ func object(a quickadd.Answer) map[string]any {
 	for i, s := range a.Spans {
 		spans[i] = map[string]any{"from": s.From, "to": s.To, "kind": s.Kind}
 	}
-	return map[string]any{"ready": a.Ready, "reason": string(a.Reason), "tasks": tasks, "spans": spans}
+	out := map[string]any{"ready": a.Ready, "reason": string(a.Reason), "tasks": tasks, "spans": spans}
+	if a.Ask != nil {
+		out["ask"] = map[string]any{"from": a.Ask.From, "to": a.Ask.To, "date": a.Ask.Date}
+	}
+	return out
 }
