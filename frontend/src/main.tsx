@@ -5,7 +5,11 @@ import { AuthProvider } from './auth/AuthContext'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { LOGO_URL } from './lib/branding'
 import { Router } from './router'
+import { installDemoApi } from './demo/mockApi'
 import './index.css'
+
+/** `vite build --mode demo` — витрина без бэкенда: /api/* отвечает моками из src/demo */
+if (import.meta.env.MODE === 'demo') installDemoApi()
 
 {
   const link = document.createElement('link')
