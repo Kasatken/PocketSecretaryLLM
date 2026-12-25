@@ -1,0 +1,40 @@
+name: pocketsecret
+description: Карманный секретарь — планировщик дня поверх Google Календаря.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  flutter_timezone: ^5.1.1
+  http: ^1.7.0
+  material_ui: ^1.1.0
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  fake_async: ^1.3.3
+
+# Новые версии path_provider_android собирают библиотеку на C++ и требуют Android NDK (гигабайт).
+# Нам этот пакет не нужен вовсе: его тянет за собой Windows-часть flutter_secure_storage.
+dependency_overrides:
+  path_provider_android: 2.2.23
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo.webp
+
+  fonts:
+    - family: SofiaSans
+      fonts:
+        - asset: assets/fonts/SofiaSans.ttf
+    - family: SofiaSansExtraCondensed
+      fonts:
+        - asset: assets/fonts/SofiaSansExtraCondensed.ttf

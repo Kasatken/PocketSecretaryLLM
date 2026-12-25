@@ -1,0 +1,222 @@
+[
+ {
+  "text": "завтра в 15 созвон с Аней на полчаса",
+  "answer": {
+   "ready": true,
+   "reason": "",
+   "tasks": [
+    {
+     "title": "Созвон с Аней",
+     "date": "2026-12-26",
+     "time": "15:00",
+     "duration": 30
+    }
+   ],
+   "spans": [
+    {
+     "from": 0,
+     "to": 6,
+     "kind": "date"
+    },
+    {
+     "from": 7,
+     "to": 11,
+     "kind": "time"
+    },
+    {
+     "from": 26,
+     "to": 36,
+     "kind": "duration"
+    }
+   ]
+  }
+ },
+ {
+  "text": "купить молоко вечером",
+  "answer": {
+   "ready": true,
+   "reason": "",
+   "tasks": [
+    {
+     "title": "Купить молоко",
+     "date": "2026-12-25",
+     "day_guess": true,
+     "guess": 30,
+     "part": "evening"
+    }
+   ],
+   "spans": [
+    {
+     "from": 14,
+     "to": 21,
+     "kind": "part"
+    }
+   ]
+  }
+ },
+ {
+  "text": "сдать отчёт до среды",
+  "answer": {
+   "ready": true,
+   "reason": "",
+   "tasks": [
+    {
+     "title": "Сдать отчёт",
+     "until": "2026-12-30",
+     "guess": 90
+    }
+   ],
+   "spans": [
+    {
+     "from": 12,
+     "to": 20,
+     "kind": "date"
+    }
+   ]
+  }
+ },
+ {
+  "text": "срочно позвонить в банк после 18",
+  "answer": {
+   "ready": true,
+   "reason": "",
+   "tasks": [
+    {
+     "title": "Позвонить в банк",
+     "date": "2026-12-25",
+     "day_guess": true,
+     "after": "18:00",
+     "guess": 15,
+     "high": true
+    }
+   ],
+   "spans": [
+    {
+     "from": 0,
+     "to": 6,
+     "kind": "priority"
+    },
+    {
+     "from": 24,
+     "to": 32,
+     "kind": "time"
+    }
+   ]
+  }
+ },
+ {
+  "text": "28 декабря день рождения Димы весь день",
+  "answer": {
+   "ready": true,
+   "reason": "",
+   "tasks": [
+    {
+     "title": "День рождения Димы",
+     "date": "2026-12-28",
+     "all_day": true
+    }
+   ],
+   "spans": [
+    {
+     "from": 0,
+     "to": 10,
+     "kind": "date"
+    },
+    {
+     "from": 30,
+     "to": 39,
+     "kind": "duration"
+    }
+   ]
+  }
+ },
+ {
+  "text": "ужин 19",
+  "answer": {
+   "ready": false,
+   "reason": "number",
+   "tasks": [
+    {
+     "title": "Ужин 19",
+     "guess": 90
+    }
+   ],
+   "spans": [],
+   "ask": {
+    "from": 5,
+    "to": 7,
+    "date": "2027-01-19"
+   }
+  }
+ },
+ {
+  "text": "каждый вторник йога",
+  "answer": {
+   "ready": false,
+   "reason": "recurring",
+   "tasks": [
+    {
+     "title": "Каждый вторник йога",
+     "guess": 60
+    }
+   ],
+   "spans": []
+  }
+ },
+ {
+  "text": "завтра в 15",
+  "answer": {
+   "ready": false,
+   "reason": "no_title",
+   "tasks": [],
+   "spans": [
+    {
+     "from": 0,
+     "to": 6,
+     "kind": "date"
+    },
+    {
+     "from": 7,
+     "to": 11,
+     "kind": "time"
+    }
+   ]
+  }
+ },
+ {
+  "text": "🎂 завтра в 10 торт",
+  "answer": {
+   "ready": true,
+   "reason": "",
+   "tasks": [
+    {
+     "title": "Торт",
+     "date": "2026-12-26",
+     "time": "10:00",
+     "guess": 60
+    }
+   ],
+   "spans": [
+    {
+     "from": 3,
+     "to": 9,
+     "kind": "date"
+    },
+    {
+     "from": 10,
+     "to": 14,
+     "kind": "time"
+    }
+   ]
+  }
+ },
+ {
+  "text": "",
+  "answer": {
+   "ready": false,
+   "reason": "empty",
+   "tasks": [],
+   "spans": []
+  }
+ }
+]

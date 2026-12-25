@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тот же цвет, что у «лесной» ткани в lib/design/fabric.dart -->
+    <color name="fabric">#184C35</color>
+    <color name="icon_background">#EDF1EA</color>
+</resources>
