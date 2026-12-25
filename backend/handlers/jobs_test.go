@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"pocketsecret/quickadd"
 	"strconv"
 	"sync"
 	"testing"
@@ -177,18 +178,18 @@ func TestLostJobIsReported(t *testing.T) {
 
 func TestTaskDTO(t *testing.T) {
 	msk := time.FixedZone("MSK", 3*3600)
-	e, wrong := taskDTO{Title: " Созвон ", Date: "2026-12-26", Time: "15:00", Duration: 30}.entry(msk)
+	e, wrong := entryOf(quickadd.Draft{Title: " Созвон ", Date: "2026-12-26", Time: "15:00", Duration: 30}, msk)
 	if wrong != "" || e.Title != "Созвон" || e.Start != 15*60 || e.Date.Format(time.DateOnly) != "2026-12-26" {
 		t.Errorf("%+v %q", e, wrong)
 	}
-	if got := toDTO(e.Task); got.Date != "2026-12-26" || got.Time != "15:00" || got.Duration != 30 {
+	if got := (quickadd.Result{Tasks: []quickadd.Task{e.Task}}).Answer().Tasks[0]; got.Date != "2026-12-26" || got.Time != "15:00" || got.Duration != 30 {
 		t.Errorf("туда и обратно: %+v", got)
 	}
-	for name, bad := range map[string]taskDTO{
+	for name, bad := range map[string]quickadd.Draft{
 		"без названия": {}, "дата": {Title: "x", Date: "26.12"}, "время": {Title: "x", Time: "25:00"},
 		"часть дня": {Title: "x", Part: "когда-нибудь"}, "цвет": {Title: "x", ColorID: "99"}, "длительность": {Title: "x", Duration: 9999},
 	} {
-		if _, wrong := bad.entry(msk); wrong == "" {
+		if _, wrong := entryOf(bad, msk); wrong == "" {
 			t.Errorf("%s: ожидался отказ", name)
 		}
 	}

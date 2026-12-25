@@ -9,6 +9,8 @@ export type Draft = {
   date?: string
   until?: string
   flexible?: boolean
+  /** День не назван: date — догадка. */
+  day_guess?: boolean
   time?: string
   after?: string
   deadline?: string

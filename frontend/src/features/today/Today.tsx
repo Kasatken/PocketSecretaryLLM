@@ -4,7 +4,7 @@ import { MINUTE, addDays, atMinute, capitalize, clock, dayKey, dayMonth, duratio
 import { useNow } from '../../lib/useNow'
 import { useFlip } from '../../motion/flip'
 import { deal, stash } from '../../motion/pocket'
-import { flyingCard } from '../../motion/viewTransition'
+import { flyingCard, isMoving } from '../../motion/viewTransition'
 import { Button, Empty, Skeleton, cx } from '../../ui'
 import { Advice } from '../advice/Advice'
 import { Backlog } from '../backlog/Backlog'
@@ -96,6 +96,7 @@ function Stack({ timeline: t, today, now }: { timeline: Timeline; today: Date; n
   useLayoutEffect(() => {
     if (dealt || !list.current) return
     dealt = true
+    if (isMoving()) return // пришли с другого экрана: карточки уже летят на свои места
     deal([...list.current.querySelectorAll<HTMLElement>('[data-card]')])
   }, [])
   useLayoutEffect(() => {
@@ -175,7 +176,7 @@ function EventCard({ event: e, state, now }: { event: CalEvent; state: 'done' | 
       data-flip-enter="none"
       data-event={e.id}
       data-state={state}
-      style={{ '--tone': toneVar(e.tone), '--h': `${cardHeight(minutesLong(e))}px`, ...(e.isBreak ? null : flyingCard(e.id, e.tone)) } as CSSProperties}
+      style={{ '--tone': toneVar(e.tone), '--h': `${cardHeight(minutesLong(e))}px`, ...(e.isBreak ? null : flyingCard(e.id)) } as CSSProperties}
     >
       {state === 'now' ? <Seam share={(now.getTime() - e.start.getTime()) / (e.end.getTime() - e.start.getTime())} /> : null}
       <button type="button" className={s.body} onClick={(ev) => editEvent(e.id, ev.currentTarget.closest('li'))}>

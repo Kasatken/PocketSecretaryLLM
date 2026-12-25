@@ -56,16 +56,32 @@ export async function transition(update: () => void): Promise<void> {
     update()
     return
   }
+  const root = document.documentElement
+  root.dataset.moving = ''
+  const paths = document.head.appendChild(document.createElement('style'))
   const before = named()
   const seen = new Set(before.filter(isVisible).map((el) => el.style.viewTransitionName))
   const muted = before.filter((el) => !isVisible(el)).map(mute)
   const t = start.call(document, () => {
     flushSync(update)
     // Едут только предметы, которые были видны и остались видны. Остальное сменяется вместе с экраном: лишние слои — лишняя работа.
-    for (const el of named()) if (!seen.has(el.style.viewTransitionName) || !isVisible(el)) muted.push(mute(el))
+    const rules: string[] = []
+    for (const el of named()) {
+      const name = el.style.viewTransitionName
+      if (!seen.has(name) || !isVisible(el)) {
+        muted.push(mute(el))
+        continue
+      }
+      // Начало и конец пути известны — рамка берёт цвет и углы предмета и ведёт его сплошным.
+      const { backgroundColor, borderRadius } = getComputedStyle(el)
+      if (!/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor)) rules.push(`::view-transition-group(${name}){background:${backgroundColor};border-radius:${borderRadius};box-shadow:var(--lift-1)}`)
+    }
+    paths.textContent = rules.join('')
   })
   impatient(t)
   await t.finished.catch(() => undefined)
+  paths.remove()
+  if (!current) delete root.dataset.moving
   for (const restore of muted) restore()
 }
 
@@ -109,6 +125,7 @@ export async function morph(from: () => Element | null, update: () => void, to: 
     el.setAttribute('data-morph-target', '')
     const card = el.closest('[data-card]') ?? el.querySelector('[data-card]')
     if (card) root.style.setProperty('--morph-tone', getComputedStyle(card).getPropertyValue('--tone'))
+    root.style.setProperty('--morph-radius', getComputedStyle(el).borderRadius)
   }
   const clear = () => document.querySelectorAll('[data-morph-target]').forEach((el) => el.removeAttribute('data-morph-target'))
   clear()
@@ -130,5 +147,8 @@ export async function morph(from: () => Element | null, update: () => void, to: 
 
 let running = 0
 
-/** Имя и цвет карточки дела: по ним она узнаётся на следующем экране и не теряет цвет в полёте. */
-export const flyingCard = (id: string, tone: number) => ({ viewTransitionName: sharedName('ev', id), viewTransitionClass: `card tone-${tone}` })
+/** Имя карточки дела: по нему она узнаётся на следующем экране. */
+export const flyingCard = (id: string) => ({ viewTransitionName: sharedName('ev', id), viewTransitionClass: 'card' })
+
+/** Идёт ли переход: вторая анимация поверх него дала бы двойное движение. */
+export const isMoving = () => current !== null

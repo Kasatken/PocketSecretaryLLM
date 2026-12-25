@@ -8,7 +8,7 @@
 
 | Метод и путь | Что делает |
 |---|---|
-| `POST /calendar/parse` | Разбирает фразу: `{text, tz}` → `{ready, reason, tasks, spans}`. Ни Google, ни ИИ не трогает. До 300 раз в минуту |
+| `POST /calendar/parse` | Разбирает фразу: `{text, tz}` → `{ready, reason, tasks, spans}`. У дела `day_guess: true`, если день не назван и `date` — догадка: выбранный в календаре день тогда важнее. Ни Google, ни ИИ не трогает. До 300 раз в минуту |
 | `POST /try` | То же для гостя на главной, без токена. Текст до 300 знаков, 120 раз в минуту с одного IP |
 | `POST /calendar/events` | Создаёт дела без ИИ: `{tasks, tz, request_id}` → `201 {source: "quick", tasks, events, failed?}`. Если время не названо — подберёт. Повтор с тем же `request_id` вернёт уже созданное, а не сделает дубли |
 | `POST /calendar/smart-task` | Свободный текст: `{text, tz, mode}`. Простое создаёт сразу (`201`), сложное — в фоне (`202 {job_id}`). `mode: "ai"` — сразу к модели |

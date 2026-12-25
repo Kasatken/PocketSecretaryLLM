@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "TZ=Europe/Moscow node --import ./scripts/ts-resolve.mjs --test \"src/**/*.test.ts\"",
     "dev:demo": "vite --mode demo",
+    "demo:parser": "sh scripts/demo-parser.sh",
     "build:demo": "tsc --noEmit && vite build --mode demo",
     "preview": "vite preview"
   },

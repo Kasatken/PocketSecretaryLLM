@@ -38,6 +38,7 @@ type Task struct {
 	Title    string
 	Date     time.Time // нулевая — день не назван
 	SoftDate bool      // «на следующей неделе»: день можно двигать вперёд от Date
+	DayGuess bool      // день не назван: Date — ближайший, когда это время ещё не прошло
 	Due      time.Time // «до пятницы»: крайний день; сам день выбирает планировщик
 	Start    int       // минуты от полуночи или NoTime
 	After    int       // «после 18:00» или NoTime
@@ -111,9 +112,12 @@ func Parse(text string, now time.Time) Result {
 		}
 		if carried {
 			pending = false
-			if t.Date.IsZero() && t.Due.IsZero() {
+			// «завтра:» над списком относится и к делам со временем: их день до этого был только догадкой
+			named := !carry.Date.IsZero() && !carry.DayGuess
+			if t.Due.IsZero() && (t.Date.IsZero() || t.DayGuess && named) {
 				t.Date, t.Due, t.SoftDate = carry.Date, carry.Due, carry.SoftDate
 				t = s.settle(t, g)
+				t.DayGuess = carry.DayGuess
 			}
 			if t.Part == PartAny && t.Start == NoTime && t.Deadline == NoTime {
 				t.Part = carry.Part
@@ -549,6 +553,7 @@ func (s *scanner) doubtful(c clock, t Task) bool {
 // settle переводит время из слов в минуты: теперь известны дата, часть дня и само дело.
 func (s *scanner) settle(t Task, g group) Task {
 	explicitDate := t.Date
+	t.DayGuess = t.Date.IsZero()
 	visit := false
 	for i := range s.facts {
 		f := &s.facts[i]
@@ -812,10 +817,10 @@ func (s *scanner) inheritDates(tasks []Task, groups []group) {
 		}
 		late := t.Start == NoTime || t.Start > now || !prev.Date.Equal(s.today)
 		if late {
-			t.Date, t.SoftDate = prev.Date, prev.SoftDate
+			t.Date, t.SoftDate, t.DayGuess = prev.Date, prev.SoftDate, prev.DayGuess
 		}
 		if prev.Start >= 20*60 && t.Start != NoTime && t.Start < 12*60 {
-			t.Date = prev.Date.AddDate(0, 0, 1) // «в 23:00 поезд, в 7 утра прибытие»
+			t.Date, t.DayGuess = prev.Date.AddDate(0, 0, 1), prev.DayGuess // «в 23:00 поезд, в 7 утра прибытие»
 		}
 	}
 	// Дата в самом конце фразы относится ко всему перечислению.
@@ -824,7 +829,7 @@ func (s *scanner) inheritDates(tasks []Task, groups []group) {
 			if !tasks[i].Date.IsZero() || !tasks[i].Due.IsZero() || tasks[i].Start != NoTime {
 				break
 			}
-			tasks[i].Date = tasks[n-1].Date
+			tasks[i].Date, tasks[i].DayGuess = tasks[n-1].Date, tasks[n-1].DayGuess
 		}
 	}
 }

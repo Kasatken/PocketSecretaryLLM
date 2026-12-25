@@ -7,7 +7,7 @@ import { NavTab } from '../../app/nav'
 import { flyFrom } from '../../motion/flip'
 import { prefersReducedMotion } from '../../motion/spring'
 import { useStore } from '../../lib/store'
-import { fromKey, plural, relativeDay } from '../../lib/dates'
+import { dayMonth, fromKey, plural, relativeDay } from '../../lib/dates'
 import { Avatar, Button, IconButton, Spinner, cx } from '../../ui'
 import { toast, toastError } from '../../ui/toast'
 import { addIdeas } from '../backlog/store'
@@ -97,21 +97,24 @@ export function Pocket({ pending }: { pending: number }) {
     return rest
   }, [])
 
-  const close = useCallback(() => {
+  /** ИИ продолжает без листка: поле свободно для следующего дела. Возвращает то, что успели дописать. */
+  const toBackground = useCallback((): string => {
     const j = job.current
-    if (j?.how === 'ai') {
-      // Скрыть — не значит отменить: ИИ продолжает, поле свободно для следующего дела.
-      j.hidden = true
-      job.current = null
-      setBusy(false)
-      setStage('')
-      settle(j.sent)
-      toast('Раскладываю дальше. Дела встанут на места сами.')
-    }
+    if (j?.how !== 'ai') return pocket.get().text
+    j.hidden = true
+    job.current = null
+    setBusy(false)
+    setStage('')
+    toast('Раскладываю дальше. Дела встанут на места сами.')
+    return settle(j.sent)
+  }, [settle])
+
+  const close = useCallback(() => {
+    toBackground() // скрыть — не значит отменить
     input.current?.blur()
     setFocused(false)
     closePocket()
-  }, [settle])
+  }, [toBackground])
 
   // Вышли из аккаунта — ждать ответа незачем.
   useEffect(() => () => job.current?.abort.abort(), [])
@@ -270,7 +273,10 @@ export function Pocket({ pending }: { pending: number }) {
     const tasks = (fresh?.tasks ?? []).flatMap((t, i) => (isRemoved(mine[i], t) ? [] : [complete(t, slot, changes(mine[i]))]))
     const sure = fresh?.ready || (fresh === parsed && settled)
     if (tasks.length && (how === 'as-is' || (how === 'auto' && sure))) return run('quick', () => createTasks(tasks, (attempt.current ??= crypto.randomUUID())))
-    return run('ai', (j) => planWithAi(text.trim(), (st) => j.hidden || setStage(st), j.abort.signal))
+    // Модель не видит, на какой день нажали в календаре: говорим ей словами, если человек не назвал другой.
+    const named = (fresh ?? parsed)?.tasks.some((t) => (t.date && !t.day_guess) || t.until)
+    const asked = slot && !named ? `${dayMonth(fromKey(slot.date))}${slot.time ? ` в ${slot.time}` : ''}: ${text.trim()}` : text.trim()
+    return run('ai', (j) => planWithAi(asked, (st) => j.hidden || setStage(st), j.abort.signal))
   }
 
   const postpone = async () => {
@@ -427,6 +433,8 @@ export function Pocket({ pending }: { pending: number }) {
               aria-label="Новое дело: напишите обычными словами, что и когда"
               onChange={(next) => {
                 setPocketText(next)
+                // Пишут следующее дело, пока ИИ раскладывает прошлое, — не заставляем ждать.
+                if (job.current?.how === 'ai') toBackground()
                 setError(null)
                 setSpent(false)
               }}

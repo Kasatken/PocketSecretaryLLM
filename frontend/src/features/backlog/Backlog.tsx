@@ -42,7 +42,7 @@ export function Backlog({ limit, draggable = false }: { limit?: number; draggabl
   }
 
   return (
-    <section className={`${s.backlog} vt-backlog`} aria-labelledby="backlog-h">
+    <section className={`${s.backlog} vt-ground`} style={{ viewTransitionName: 'backlog', viewTransitionClass: 'card' } as CSSProperties} aria-labelledby="backlog-h">
       <h2 id="backlog-h">Без даты</h2>
       <form className={s.add} onSubmit={add}>
         <Plus size={18} aria-hidden />

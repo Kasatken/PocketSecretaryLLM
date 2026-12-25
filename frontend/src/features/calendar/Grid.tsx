@@ -205,7 +205,7 @@ function Block({ placed, day, column, today, handlers, suppressClick }: { placed
           left: `${(lane / columns) * 100}%`,
           width: `calc(${100 / columns}% - 3px)`,
           '--lines': lines,
-          ...(today && own && !e.isBreak ? flyingCard(e.id, e.tone) : null),
+          ...(today && own && !e.isBreak ? flyingCard(e.id) : null),
         } as CSSProperties
       }
       aria-label={`${longDate(day)}. ${label}`}

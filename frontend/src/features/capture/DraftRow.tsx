@@ -36,13 +36,13 @@ export function DraftRow({ draft: d, onEdit, onRemove, foreign }: Props) {
       </div>
       <div className={s.chips}>
         {d.high ? <span className={cx(s.chip, s.high)}>важно</span> : null}
-        <Chip label="День" text={dayLabel(d)} known={Boolean(d.date || d.until)}>
+        <Chip label="День" text={dayLabel(d)} known={Boolean((d.date && !d.day_guess) || d.until)}>
           <input
             type="date"
             aria-label={`День: ${dayLabel(d)}`}
             value={d.date ?? ''}
             onClick={openPicker}
-            onChange={(e) => onEdit({ date: e.target.value || undefined, until: undefined, flexible: false })}
+            onChange={(e) => onEdit({ date: e.target.value || undefined, until: undefined, flexible: false, day_guess: undefined })}
           />
         </Chip>
         <Chip label="Время" text={timeLabel(d)} known={Boolean(d.time || d.part || d.deadline || d.after || d.all_day)}>

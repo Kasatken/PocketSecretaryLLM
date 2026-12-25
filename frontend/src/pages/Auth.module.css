@@ -22,45 +22,91 @@
   grid-area: 1 / 1;
 }
 
-/* Карточки за листком */
+/* Карточки выглядывают из-за листка по бокам: сбоку место есть при любой высоте формы */
 .waiting {
   position: relative;
 }
 
 .waiting li {
   position: absolute;
-  top: 0;
+  top: var(--y);
   left: 50%;
   width: 21rem;
-  height: 15rem;
+  min-height: 9.5rem;
   margin-left: -10.5rem;
-  padding: 1rem 1.375rem;
+  padding: 1.125rem 1.375rem;
   border-radius: var(--r-l);
   box-shadow: var(--lift-2);
-  font: 850 2.25rem / 0.98 var(--display);
-  transform: translate(calc((var(--i) - 1) * 9.5rem), var(--rise)) rotate(calc((var(--i) - 1) * 9deg));
-  animation: fan 640ms var(--lively) calc(120ms + var(--i) * 70ms) backwards;
+  transform: translateX(var(--x)) rotate(var(--turn));
+  animation: fan 640ms var(--lively) calc(160ms + var(--i) * 80ms) backwards;
+}
+
+.waiting span {
+  display: -webkit-box;
+  max-width: 13rem;
+  overflow: hidden;
+  font: 850 2.125rem / 0.98 var(--display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .waiting li:nth-child(1) {
-  --rise: -5rem;
+  --x: -17.5rem;
+  --y: 1.5rem;
+  --turn: -7deg;
 }
 
+/* Справа начало карточки закрыто листком, поэтому надпись сдвинута к видимому краю */
 .waiting li:nth-child(2) {
-  --rise: -8.25rem;
+  --x: 17.5rem;
+  --y: 4rem;
+  --turn: 6deg;
+  padding-left: 6.75rem;
 }
 
 .waiting li:nth-child(3) {
-  --rise: -4.5rem;
-}
-
-.waiting li:only-child {
-  transform: translateY(-7rem) rotate(-3deg);
+  --x: -18.5rem;
+  --y: 13rem;
+  --turn: 4deg;
 }
 
 @keyframes fan {
   from {
-    transform: translateY(16rem);
+    transform: translateX(0) rotate(0);
+  }
+}
+
+/* Сбоку не помещаются — на входе показываем одну верхушку, а форму регистрации не загромождаем */
+@media (max-width: 920px) {
+  .waiting li:nth-child(1) {
+    --x: 0rem;
+    --y: -5.5rem;
+    --turn: -2.5deg;
+    width: min(21rem, 84vw);
+    margin-left: calc(min(21rem, 84vw) / -2);
+  }
+
+  .waiting span {
+    max-width: none;
+    font-size: 1.75rem;
+    -webkit-line-clamp: 2;
+  }
+
+  .waiting li + li,
+  .waiting[data-tall] {
+    display: none;
+  }
+
+  @keyframes fan {
+    from {
+      transform: translateY(8rem);
+    }
+  }
+}
+
+@media (max-width: 920px) and (max-height: 700px) {
+  .waiting {
+    display: none;
   }
 }
 
@@ -162,13 +208,6 @@
 }
 
 @media (max-width: 760px) {
-  .waiting li {
-    width: 15rem;
-    margin-left: -7.5rem;
-    font-size: 1.75rem;
-    transform: translate(calc((var(--i) - 1) * 4.25rem), calc(var(--rise) * 0.8)) rotate(calc((var(--i) - 1) * 8deg));
-  }
-
   .sheet {
     padding: 1.375rem 1.25rem 2.75rem;
   }

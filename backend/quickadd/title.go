@@ -103,6 +103,9 @@ func (s *scanner) leftover(g group) bool {
 				t.norm == "вчера", t.norm == "позавчера", t.norm == "утра", t.norm == "вечера" && s.w(k-1) != "итоги":
 				return true
 			}
+			if has(numeralDay, t.norm) && s.isNum(k-1) || neuterOrdinals[t.norm] > 12 {
+				return true // «30 число», «тридцатое» — если дошло сюда, день не поняли
+			}
 			if m := meridiems[t.norm]; m == merNight {
 				return true
 			}
@@ -121,14 +124,37 @@ func (s *scanner) leftover(g group) bool {
 	return false
 }
 
+func (s *scanner) hasDate() bool {
+	for i := range s.facts {
+		if s.facts[i].mark == markDate {
+			return true
+		}
+	}
+	return false
+}
+
+// clockFrom — на позиции k начинается распознанное время.
+func (s *scanner) clockFrom(k int) bool {
+	return k < len(s.t) && s.t[k].mark == markTime
+}
+
 // strayNumber — число, которое может оказаться часом или числом месяца, но прочитать его так мы не смогли.
 // lead — оно стоит первым в деле.
 func (s *scanner) strayNumber(k int, lead bool) bool {
 	t := s.t[k]
+	if m := monthOf(s.w(k + 1)); m != 0 && len(t.raw) <= 2 {
+		if _, ok := s.monthDay(t.num, m, 0); !ok { // «31 ноября», «32 декабря»: такого дня нет
+			return true
+		}
+	}
 	if t.num < 0 || t.num > 31 || len(t.raw) > 2 || s.decimal(k-2) {
 		return false
 	}
 	prev := s.w(k - 1)
+	// «ужин 30 в 19 часов»: число месяца или номер автобуса? Дня в деле больше нет — лучше спросить.
+	if t.num >= 1 && !s.hasDate() && (s.clockFrom(k+1) || s.isNum(k+1) && s.t[k+1].num >= 1 && s.t[k+1].num <= 12 && s.clockFrom(k+2)) {
+		return true
+	}
 	switch {
 	case s.punct(k+1, ":") && s.isNum(k+2):
 		return true

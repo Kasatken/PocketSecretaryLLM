@@ -83,6 +83,7 @@ func (s *scanner) scan() {
 		}
 		i += step
 	}
+	s.dropLabels()
 }
 
 // skipIssued — «счёт 118 от 22.12», «письмо от 3 декабря»: дата бумаги, а не дела. Остаётся в названии.
@@ -95,6 +96,28 @@ func (s *scanner) skipIssued(i int) int {
 		return 0
 	}
 	return next - i
+}
+
+// dropLabels снимает подписи «дата», «день», «время» перед распознанным: «день 30 декабря время 19 часов ужин» → «Ужин».
+func (s *scanner) dropLabels() {
+	for k := range s.t {
+		w := s.w(k)
+		if s.taken(k) || !has(dateLabels, w) && !has(timeLabels, w) {
+			continue
+		}
+		next := k + 1
+		if s.punct(next, ":") || s.punct(next, "-") {
+			next++
+		}
+		if !s.taken(next) {
+			continue
+		}
+		if m := s.t[next].mark; has(dateLabels, w) && m == markDate || has(timeLabels, w) && (m == markTime || m == markDeadline) {
+			for i := k; i < next; i++ {
+				s.t[i].mark = markFiller
+			}
+		}
+	}
 }
 
 func (s *scanner) add(f fact, from, n int) int {
@@ -190,6 +213,35 @@ func (s *scanner) ordinal(i int) (v, next int, ok bool) {
 		}
 	}
 	return 0, i, false
+}
+
+// dayOrdinal — число месяца словом: «тридцатого», «тридцатое», «двадцать пятое». neuter — средний род.
+func (s *scanner) dayOrdinal(i int) (v, next int, neuter, ok bool) {
+	if v, next, ok = s.ordinal(i); ok {
+		return v, next, false, true
+	}
+	if n, found := neuterOrdinals[s.w(i)]; found {
+		return n, i + 1, true, true
+	}
+	if tens := cardinals[s.w(i)]; tens == 20 || tens == 30 {
+		if u, found := neuterOrdinals[s.w(i+1)]; found && u <= 9 {
+			return tens + u, i + 2, true, true
+		}
+	}
+	return 0, i, false, false
+}
+
+// timeAhead — с позиции k начинается время: «в 19», «19:00», «на 19 часов».
+func (s *scanner) timeAhead(k int) bool {
+	switch s.w(k) {
+	case "ровно", "примерно", "где":
+		return true
+	case "в", "во", "на", "с", "к", "до", "после":
+		c, end := s.clockAt(k + 1)
+		return end > k+1 && (!c.bare() || !s.counted(end))
+	}
+	c, end := s.clockAt(k)
+	return end > k && (!c.bare() || has(hourWords, s.w(end-1)))
 }
 
 // ─── Относительные сроки: «через 2 часа», «через неделю» ───────────────────
@@ -358,6 +410,9 @@ func (s *scanner) dateExpr(j int, prep string) (f fact, next int) {
 		return f, j
 	}
 	if s.isNum(j) {
+		if date, end, ok := s.dashedDate(j); ok {
+			return fact{date: date}, end
+		}
 		return s.numericDate(j, prep)
 	}
 	w := s.w(j)
@@ -404,6 +459,16 @@ func (s *scanner) dateExpr(j int, prep string) (f fact, next int) {
 				return fact{date: s.today}, j + 2
 			}
 		}
+	case "последний", "последнего", "последнему":
+		if s.w(j+1) == "день" || s.w(j+1) == "дня" || s.w(j+1) == "дню" {
+			y, m, _ := s.today.Date()
+			switch s.w(j + 2) {
+			case "месяца":
+				return fact{date: time.Date(y, m+1, 0, 0, 0, 0, 0, s.today.Location())}, j + 3
+			case "года":
+				return fact{date: time.Date(y, 12, 31, 0, 0, 0, 0, s.today.Location())}, j + 3
+			}
+		}
 	case "нового", "новому":
 		if (prep == "до" || prep == "к") && (s.w(j+1) == "года" || s.w(j+1) == "году") {
 			return fact{date: time.Date(s.today.Year(), 12, 31, 0, 0, 0, 0, s.today.Location())}, j + 2
@@ -440,7 +505,10 @@ func (s *scanner) dateExpr(j int, prep string) (f fact, next int) {
 	if wd, ok := s.weekdayForm(k, prep, mod); ok {
 		day, end := s.weekday(wd, mod), s.dot(k+1)
 		if s.isNum(end) && s.t[end].num == day.Day() && len(s.t[end].raw) <= 2 && !s.punct(end+1, ":") && monthOf(s.w(end+1)) == 0 {
-			end++ // «во вторник 29»
+			end = s.ordinalSuffix(end + 1) // «во вторник 29», «в среду 30-го числа»
+			if has(numeralDay, s.w(end)) {
+				end++
+			}
 		}
 		return fact{date: day}, end
 	}
@@ -449,25 +517,41 @@ func (s *scanner) dateExpr(j int, prep string) (f fact, next int) {
 	}
 
 	// «первого января», «двадцать пятого числа»
-	if d, nx, ok := s.ordinal(j); ok {
+	if d, nx, neuter, ok := s.dayOrdinal(j); ok {
 		if m := monthOf(s.w(nx)); m != 0 {
 			if date, ok := s.monthDay(d, m, 0); ok {
 				return fact{date: date}, nx + 1
 			}
 		}
-		if s.w(nx) == "числа" {
+		if has(numeralDay, s.w(nx)) {
 			if date, ok := s.dayOfMonth(d); ok {
 				return fact{date: date}, nx + 1
 			}
 		}
 		// «двадцать девятого зубной»: до двенадцатого так же звучит час или «первого ребёнка», поэтому только позже
-		if d > 12 && s.edge(j-1) && !s.counted(nx) {
+		if (neuter && prep == "на" || d > 12) && !s.counted(nx) && (s.edge(j-1) || s.edge(nx) || s.timeAhead(nx) || neuter && prep == "на" && d > 12) {
 			if date, ok := s.dayOfMonth(d); ok {
 				return fact{date: date}, nx
 			}
 		}
 	}
 	return f, j
+}
+
+// dashedDate — «2026-12-30» и «30-12-2026»: год обязателен, иначе это диапазон или номер.
+func (s *scanner) dashedDate(j int) (date time.Time, next int, ok bool) {
+	if !s.punct(j+1, "-") || !s.isNum(j+2) || !s.punct(j+3, "-") || !s.isNum(j+4) || !s.tight(j+1) || !s.tight(j+2) || !s.tight(j+3) || !s.tight(j+4) {
+		return date, j, false
+	}
+	y, m, d := j, j+2, j+4
+	if len(s.t[j].raw) != 4 {
+		y, d = d, y
+	}
+	if len(s.t[y].raw) != 4 || len(s.t[m].raw) != 2 || len(s.t[d].raw) > 2 || s.t[y].num < 2000 || s.t[y].num > 2199 || s.t[m].num < 1 || s.t[m].num > 12 {
+		return date, j, false
+	}
+	date, ok = s.monthDay(s.t[d].num, time.Month(s.t[m].num), s.t[y].num)
+	return date, j + 5, ok
 }
 
 // weekdayForm проверяет, что слово на позиции k действительно про день недели:
@@ -481,7 +565,7 @@ func (s *scanner) weekdayForm(k int, prep, mod string) (time.Weekday, bool) {
 	if !ok {
 		return 0, false
 	}
-	standalone := s.edge(k-1) || s.taken(k-1) || s.edge(k+1)
+	standalone := s.edge(k-1) || s.taken(k-1) || s.edge(k+1) || s.timeAhead(k+1) || s.isNum(k+1) && monthOf(s.w(s.ordinalSuffix(k+2))) != 0
 	switch form.c {
 	case caseAbbrev:
 		return form.day, true
@@ -530,7 +614,7 @@ func (s *scanner) numericDate(j int, prep string) (fact, int) {
 		}
 		return none, j
 	}
-	if s.w(k) == "числа" || s.w(k) == "числу" {
+	if has(numeralDay, s.w(k)) {
 		if date, ok := s.dayOfMonth(d); ok {
 			return fact{date: date}, k + 1
 		}
@@ -542,7 +626,9 @@ func (s *scanner) numericDate(j int, prep string) (fact, int) {
 		timeNext = (timeNext || s.w(k+1) == "час" || s.w(k+1) == "пол") && (next == "в" || next == "с" || next == "к" || next == "до")
 		timeNext = timeNext || s.isNum(k) && s.punct(k+1, ":") // «30го 22:40»
 		starts := prep == "" && s.edge(j-1) && !s.counted(k)   // «28-го стоматолог в 10»
-		if s.edge(k) || timeNext || starts || (isInfinitive(next) && !s.counted(k)) {
+		// «на 30-е», «к 30-му»: после предлога это число месяца, если дальше не то, что считают («на 5-е место»)
+		named := !s.counted(k) && (prep != "" && (d > 12 || s.timeAhead(k)) || s.taken(j-1))
+		if s.edge(k) || timeNext || starts || named || s.timeAhead(k) || (isInfinitive(next) && !s.counted(k)) {
 			if date, ok := s.dayOfMonth(d); ok {
 				return fact{date: date}, k
 			}
@@ -667,7 +753,7 @@ func (s *scanner) dayOfMonth(day int) (time.Time, bool) {
 	y, m, _ := s.today.Date()
 	for k := 0; k < 12; k++ {
 		d := time.Date(y, m+time.Month(k), day, 0, 0, 0, 0, s.today.Location())
-		if d.Day() == day && d.After(s.today) {
+		if d.Day() == day && !d.Before(s.today) {
 			return d, true
 		}
 	}
@@ -767,7 +853,7 @@ func (s *scanner) clockAt(i int) (c clock, next int) {
 	if m, nx, ok := s.number(k); ok && m < 60 && m%5 == 0 && !has(minuteWords, s.w(nx)) && !has(hourWords, s.w(nx)) {
 		twoDigits := s.isNum(k) && len(s.t[k].raw) == 2 && digits
 		spoken := !digits && !s.isNum(k) && m >= 10
-		if (twoDigits || spoken) && monthOf(s.w(nx)) == 0 && !s.isNum(i-1) && !s.counted(nx) && !s.punct(nx, ":") && !s.punct(nx, ".") {
+		if (twoDigits || spoken) && !s.startsDate(k) && !s.isNum(i-1) && !s.counted(nx) && !s.punct(nx, ":") && !s.punct(nx, ".") {
 			c.m, c.minutes = m, true
 			return s.withMeridiem(c, nx)
 		}
@@ -777,7 +863,7 @@ func (s *scanner) clockAt(i int) (c clock, next int) {
 
 // dashClock — «16-00», «в 9-30»: дефис вместо двоеточия. «Билеты 1-40» — это номера.
 func (s *scanner) dashClock(i, k int) bool {
-	if !s.punct(k, "-") || !s.isNum(k+1) {
+	if !s.punct(k, "-") || !s.isNum(k+1) || s.punct(k+2, "-") && s.tight(k+2) { // «артикул 12-30-45»
 		return false
 	}
 	m := s.t[k+1].num
@@ -785,6 +871,12 @@ func (s *scanner) dashClock(i, k int) bool {
 		return false
 	}
 	return s.edge(i-1) || s.taken(i-1) || has(prepositions, s.w(i-1)) || len(s.t[i].raw) == 2 && m%15 == 0
+}
+
+// startsDate — число на позиции k открывает дату: «в 19 30-го декабря», «в 19 30/12», «в 19 30 числа».
+func (s *scanner) startsDate(k int) bool {
+	nx := s.ordinalSuffix(k + 1)
+	return nx > k+1 || monthOf(s.w(nx)) != 0 || has(numeralDay, s.w(nx)) || s.punct(nx, "/") && s.tight(nx)
 }
 
 func isMeridiemOrPrep(w string) bool {
@@ -1008,8 +1100,8 @@ func (s *scanner) bareClock(i, j int) int {
 		return 0
 	}
 	if c.bare() {
-		if has(hourWords, s.w(k-1)) && c.h >= 13 && c.h <= 23 && k-1 > j {
-			return s.add(fact{mark: markTime, clock: c}, i, k-i) // «завтра 15 ч созвон»
+		if has(hourWords, s.w(k-1)) && (c.h >= 13 || c.h >= 7 && s.dated(j-1)) && c.h <= 23 && k-1 > j {
+			return s.add(fact{mark: markTime, clock: c}, i, k-i) // «завтра 15 ч созвон», «5 января 10 часов к врачу»
 		}
 		// «созвон завтра 15» — число сразу после даты и на краю фразы
 		if s.isNum(j) && s.taken(j-1) && s.edge(k) && !s.decimal(j) && c.h >= 7 && c.h <= 23 {
@@ -1245,7 +1337,7 @@ func (s *scanner) durationAt(j int, na bool) (minutes, next int) {
 	}
 	if has(hourWords, s.w(k)) {
 		k = s.dot(k + 1)
-		if _, isTime := meridiems[s.w(k)]; isTime || n > 12 {
+		if _, isTime := meridiems[s.w(k)]; isTime || n > 12 || n >= 7 && !na && s.dated(j-1) && !has(hoursOf, s.w(k)) {
 			return 0, j // «на 3 часа дня», «15 часов» — время
 		}
 		if s.w(k) == "в" && s.w(k-1) == "часов" {

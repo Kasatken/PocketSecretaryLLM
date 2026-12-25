@@ -14,6 +14,7 @@ import (
 
 	"pocketsecret/assistant"
 	"pocketsecret/middleware"
+	"pocketsecret/quickadd"
 	"pocketsecret/repository"
 )
 
@@ -230,10 +231,10 @@ func (h *BacklogIdeasHandler) ScheduleIdea(w http.ResponseWriter, r *http.Reques
 		fail(w, "backlog schedule", err)
 		return
 	}
-	entry, wrong := taskDTO{
+	entry, wrong := entryOf(quickadd.Draft{
 		Title: clip(strings.TrimSpace(idea.Body), assistant.MaxTitleRunes), Date: strings.TrimSpace(payload.Date),
 		Time: strings.TrimSpace(payload.StartTime), Duration: payload.Duration, ColorID: idea.ColorID,
-	}.entry(person.Location)
+	}, person.Location)
 	if wrong != "" {
 		writeError(w, http.StatusBadRequest, "bad_task", wrong)
 		return

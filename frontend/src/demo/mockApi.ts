@@ -171,11 +171,21 @@ const PART_HOURS: Record<string, [number, number]> = {
 /** Ставит дело в календарь: на названное время или в первое свободное окно. */
 function place(d: Draft, color = d.high ? '11' : '5'): PlacedTask {
   const minutes = d.duration ?? d.guess ?? 60
+  if (d.all_day) {
+    const day = d.date ?? ymd(startOfDay(0))
+    const next = ymd(new Date(new Date(`${day}T00:00:00`).getTime() + 1.5 * DAY_MS))
+    const event: ApiEvent = { id: `demo-${nextEventId++}`, title: d.title, start: `${day}T00:00:00Z`, end: `${next}T00:00:00Z`, all_day: true, day, end_day: next, color_id: d.color_id ?? color, completed: false }
+    events.push(event)
+    return { title: d.title, date: day, kind: 'task', event }
+  }
+  const minuteOfDay = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3))
   let off = d.date ? Math.round((new Date(`${d.date}T00:00:00`).getTime() - startOfDay(0).getTime()) / DAY_MS) : 0
   let start: Date | null = d.time ? at(off, Number(d.time.slice(0, 2)), Number(d.time.slice(3))) : null
   for (; !start; off++) {
-    const [from, to] = PART_HOURS[d.part ?? ''] ?? [9, 21]
-    for (let m = from * 60; m + minutes <= to * 60 && !start; m += 15) {
+    const [from, to] = (PART_HOURS[d.part ?? ''] ?? [9, 21]).map((h) => h * 60)
+    const [first, last] = [d.after ? minuteOfDay(d.after) : from, d.deadline ? minuteOfDay(d.deadline) : Math.max(to, d.after ? 23 * 60 : 0)]
+    if (off > 60) start = at(off - 60, 0, first) // окна нет и не будет: «час дела до 9 утра», а утро занято
+    for (let m = first; m + minutes <= last && !start; m += 15) {
       const s = at(off, 0, m)
       const e = s.getTime() + minutes * 60_000
       if (s.getTime() < Date.now() + 10 * 60_000) continue
@@ -375,7 +385,7 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
   }
   if (path === '/api/calendar/parse' || path === '/api/try') {
     const b = await readBody(init)
-    return json(parseDemo(String(b.text ?? '')))
+    return json(await parseDemo(String(b.text ?? '')))
   }
   if (path === '/api/calendar/events' && method === 'POST') {
     const b = await readBody(init)

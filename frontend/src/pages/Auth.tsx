@@ -22,7 +22,7 @@ export default function Auth() {
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const sheet = useRef<HTMLFormElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
   const invited = String((location.state as { from?: string } | null)?.from ?? '').includes('token=')
 
   const submit = async (e: FormEvent) => {
@@ -64,9 +64,9 @@ export default function Auth() {
     <div className={s.page}>
       <PublicHeader />
       <main className={s.scene}>
-        <div className={s.stack}>
-          <Waiting />
-          <form ref={sheet} className={s.sheet} data-paper onSubmit={submit}>
+        <div ref={sheet} className={s.stack}>
+          <Waiting tall={creating} />
+          <form className={s.sheet} data-paper onSubmit={submit}>
             <h1>{creating ? 'Новый аккаунт' : 'Вход'}</h1>
             {invited ? <p className={s.lead}>Вас позвали в пространство. {creating ? 'Создайте аккаунт' : 'Войдите'} — и приглашение откроется.</p> : null}
             {creating ? <TextField label="Как к вам обращаться" value={name} required minLength={2} maxLength={80} autoComplete="nickname" onChange={(e) => setName(e.target.value)} /> : null}
@@ -135,14 +135,14 @@ const Consent = ({ children }: { children: ReactNode }) => (
 const EXAMPLES = ['Созвон с Аней', 'Купить молоко', 'Вечером в кино']
 
 /** Из-за листка выглядывают карточки. Если человек уже записал дела на главной — это они: видно, что ничего не потерялось. */
-function Waiting() {
+function Waiting({ tall }: { tall: boolean }) {
   const [mine] = useState(() => pocketStore.get().text.split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 3))
   const list = mine.length ? mine : EXAMPLES
   return (
-    <ul className={s.waiting} aria-hidden={mine.length ? undefined : true} aria-label="Ваши дела">
+    <ul className={s.waiting} data-tall={tall || undefined} aria-hidden={mine.length ? undefined : true} aria-label="Ваши дела">
       {list.map((t, i) => (
         <li key={i} data-card style={{ '--tone': `var(--tone-${[5, 11, 1][i]})`, '--i': i } as CSSProperties}>
-          {t}
+          <span>{t}</span>
         </li>
       ))}
     </ul>

@@ -48,50 +48,13 @@ func (h *TasksHandler) Drain(ctx context.Context) { h.jobs.drain(ctx) }
 
 // ─── Дело в запросах и ответах ─────────────────────────────────────────────
 
-// taskDTO — разобранное дело. /parse его отдаёт, клиент может поправить любое поле
-// и вернуть тем же видом в /events.
-type taskDTO struct {
-	Title    string `json:"title"`
-	Date     string `json:"date,omitempty"`     // YYYY-MM-DD; пусто — любой ближайший день
-	Until    string `json:"until,omitempty"`    // «до пятницы»
-	Flexible bool   `json:"flexible,omitempty"` // «на следующей неделе»: день можно двигать вперёд
-	Time     string `json:"time,omitempty"`     // HH:MM; пусто — подобрать
-	After    string `json:"after,omitempty"`    // «после 18:00»
-	Deadline string `json:"deadline,omitempty"` // «до 18:00»
-	Duration int    `json:"duration,omitempty"` // минуты
-	Guess    int    `json:"guess,omitempty"`    // прикидка длительности, если её не назвали
-	Part     string `json:"part,omitempty"`
-	AllDay   bool   `json:"all_day,omitempty"`
-	High     bool   `json:"high,omitempty"`
-	Follows  bool   `json:"follows,omitempty"`
-	ColorID  string `json:"color_id,omitempty"`
-}
-
-type spanDTO struct {
-	From int    `json:"from"`
-	To   int    `json:"to"`
-	Kind string `json:"kind"`
-}
-
-func toDTO(t quickadd.Task) taskDTO {
-	d := taskDTO{
-		Title: t.Title, Date: dateText(t.Date), Until: dateText(t.Due), Flexible: t.SoftDate,
-		Time: minuteText(t.Start), After: minuteText(t.After), Deadline: minuteText(t.Deadline),
-		Duration: t.Duration, Part: string(t.Part), AllDay: t.AllDay, High: t.High, Follows: t.Follows,
-	}
-	if t.Duration == 0 && !t.AllDay {
-		d.Guess = quickadd.Guess(t.Title).Minutes
-	}
-	return d
-}
-
 var knownParts = map[quickadd.Part]bool{
 	quickadd.PartAny: true, quickadd.PartMorning: true, quickadd.PartLunch: true, quickadd.PartDay: true,
 	quickadd.PartAfternoon: true, quickadd.PartEvening: true, quickadd.PartLate: true, quickadd.PartNight: true,
 }
 
-// entry проверяет дело от клиента. Второе значение — что не так, словами для человека.
-func (d taskDTO) entry(loc *time.Location) (assistant.Entry, string) {
+// entryOf проверяет дело от клиента. Второе значение — что не так, словами для человека.
+func entryOf(d quickadd.Draft, loc *time.Location) (assistant.Entry, string) {
 	e := assistant.Entry{Color: strings.TrimSpace(d.ColorID)}
 	t := &e.Task
 	t.Title = strings.TrimSpace(d.Title)
@@ -129,20 +92,6 @@ func (d taskDTO) entry(loc *time.Location) (assistant.Entry, string) {
 		return e, "Не понял дату или время."
 	}
 	return e, ""
-}
-
-func dateText(t time.Time) string {
-	if t.IsZero() {
-		return ""
-	}
-	return t.Format(time.DateOnly)
-}
-
-func minuteText(m int) string {
-	if m == quickadd.NoTime {
-		return ""
-	}
-	return time.Date(2000, 1, 1, 0, m, 0, 0, time.UTC).Format("15:04")
 }
 
 func validColorID(s string) bool {
@@ -185,24 +134,12 @@ func (h *TasksHandler) parse(w http.ResponseWriter, r *http.Request, limit *midd
 		return
 	}
 	loc, _ := zone(body.TZ, nil)
-	res := quickadd.Parse(clip(body.Text, runes), time.Now().In(loc))
-
-	tasks := make([]taskDTO, 0, len(res.Tasks))
-	for _, t := range res.Tasks {
-		tasks = append(tasks, toDTO(t))
-	}
-	spans := make([]spanDTO, 0, len(res.Spans))
-	for _, s := range res.Spans {
-		spans = append(spans, spanDTO(s))
-	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"ready": res.Ready, "reason": res.Reason, "tasks": tasks, "spans": spans,
-	})
+	writeJSON(w, http.StatusOK, quickadd.Parse(clip(body.Text, runes), time.Now().In(loc)).Answer())
 }
 
 type createRequest struct {
-	Tasks []taskDTO `json:"tasks"`
-	TZ    string    `json:"tz"`
+	Tasks []quickadd.Draft `json:"tasks"`
+	TZ    string           `json:"tz"`
 	// RequestID клиент придумывает один раз на отправку и повторяет, если связь оборвалась:
 	// тогда вторая попытка вернёт уже созданные события, а не сделает дубли.
 	RequestID string `json:"request_id"`
@@ -222,7 +159,7 @@ func (h *TasksHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	entries := make([]assistant.Entry, 0, len(body.Tasks))
 	for i, d := range body.Tasks {
-		e, wrong := d.entry(person.Location)
+		e, wrong := entryOf(d, person.Location)
 		if wrong != "" {
 			writeError(w, http.StatusBadRequest, "bad_task", wrong)
 			return

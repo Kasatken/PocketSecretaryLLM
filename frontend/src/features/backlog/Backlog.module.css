@@ -3,7 +3,8 @@
   position: relative;
   padding: 1.25rem 1.125rem 1.25rem;
   border-radius: 6px 6px 26px 26px;
-  background:
+  background-color: var(--ground);
+  background-image:
     repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
     linear-gradient(color-mix(in oklab, var(--ground), white 5%), color-mix(in oklab, var(--ground), black 14%));
   box-shadow:

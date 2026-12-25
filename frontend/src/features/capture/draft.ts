@@ -1,17 +1,19 @@
 import { clockOf, duration, fromKey, relativeDay, untilDay } from '../../lib/dates'
 import type { Draft, Reason } from './capture'
 
-/** Заготовка из контекста: нажали на свободный час — день и время уже известны. */
 /** Что именно поняли, без названий: правка руками живёт, пока фраза означает то же самое. */
 export const meaning = (tasks: Draft[]) => JSON.stringify(tasks.map((t) => ({ ...t, title: '' })))
 
+/** Заготовка из контекста: нажали на свободный час — день и время уже известны. */
 export type Slot = { date: string; time?: string; duration?: number; /** Отрезок протянули мышью: длина — именно такая. */ exact?: boolean }
 
 /** Дополняет дело заготовкой и правками человека. Сказанное словами важнее заготовки, правка важнее слов. */
 export function complete(d: Draft, slot: Slot | null, edit: Partial<Draft> | undefined): Draft {
   const out = { ...d }
-  if (slot && !out.date && !out.until) {
+  // «Ужин в 19», когда в календаре выбрано 30-е, — это 30-е, а не сегодня.
+  if (slot && (!out.date || out.day_guess) && !out.until) {
     out.date = slot.date
+    out.day_guess = undefined
     if (!out.time && !out.part && !out.deadline && !out.after && slot.time) {
       out.time = slot.time
       if (!out.duration && slot.duration && (slot.exact || slot.duration < (out.guess ?? 60))) out.duration = slot.duration
@@ -30,11 +32,14 @@ const PART: Record<NonNullable<Draft['part']>, string> = {
   night: 'ночью',
 }
 
+/** На бирке мало места: день недели — двумя буквами. */
+const SHORT: Record<string, string> = { понедельник: 'пн', вторник: 'вт', среду: 'ср', четверг: 'чт', пятницу: 'пт', субботу: 'сб', воскресенье: 'вс' }
+
 export function dayLabel(d: Draft, now = new Date()): string {
   if (d.until) return `до ${untilDay(fromKey(d.until), now)}`
   if (!d.date) return 'ближайший день'
   const word = relativeDay(fromKey(d.date), now)
-  return d.flexible ? `${word} или позже` : word
+  return d.flexible ? `${word} или позже` : word.replace(/^во? (\S+), /, (_, day: string) => `${SHORT[day]}, `) // «ср, 30 декабря»
 }
 
 export function timeLabel(d: Draft): string {

@@ -99,21 +99,24 @@ export const monthTitle = (d: Date) => `${capitalize(F.month.format(d))} ${d.get
 /** «21–27 декабря», «28 декабря – 3 января» */
 export const rangeTitle = (a: Date, b: Date) => (a.getMonth() === b.getMonth() ? `${a.getDate()}–${dayMonth(b)}` : `${dayMonth(a)} – ${dayMonth(b)}`)
 
-/** «сегодня», «завтра», «вчера», «в среду» (ближайшая неделя) или «3 января». */
+/**
+ * «сегодня», «завтра», «вчера», «в среду, 30 декабря» (ближайшая неделя) или «3 января».
+ * Число при дне недели обязательно: человек писал «30 декабря» и должен увидеть, что поняли именно его.
+ */
 export function relativeDay(d: Date, now = new Date()): string {
   const diff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY)
   if (diff === 0) return 'сегодня'
   if (diff === 1) return 'завтра'
   if (diff === 2) return 'послезавтра'
   if (diff === -1) return 'вчера'
-  if (diff > 2 && diff < 7) return ON_WEEKDAY[d.getDay()]
+  if (diff > 2 && diff < 7) return `${ON_WEEKDAY[d.getDay()]}, ${dayMonth(d)}`
   return dayMonth(d)
 }
 
 /** «до сегодня», «до завтра», «до среды», «до 3 января» — день в родительном падеже. */
 export function untilDay(d: Date, now = new Date()): string {
   const diff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY)
-  return diff > 2 && diff < 7 ? OF_WEEKDAY[d.getDay()] : relativeDay(d, now)
+  return diff > 2 && diff < 7 ? `${OF_WEEKDAY[d.getDay()]}, ${dayMonth(d)}` : relativeDay(d, now)
 }
 
 const OF_WEEKDAY = ['воскресенья', 'понедельника', 'вторника', 'среды', 'четверга', 'пятницы', 'субботы']
