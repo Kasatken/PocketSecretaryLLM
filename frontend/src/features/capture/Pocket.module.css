@@ -111,6 +111,74 @@
   }
 }
 
+/* ── Микрофон: пока слушает, вокруг бежит строчка ── */
+.mic {
+  position: relative;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: 50%;
+  color: var(--thread);
+  transition:
+    background-color var(--t-fade) ease-out,
+    color var(--t-fade) ease-out,
+    transform var(--t-press) ease-out;
+}
+
+.mic::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px dashed color-mix(in oklab, var(--thread), transparent 45%);
+  border-radius: 50%;
+}
+
+.mic:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mic:active {
+  transform: scale(0.92);
+}
+
+.mic[data-on] {
+  background: var(--thread);
+  color: var(--on-thread);
+}
+
+.mic[data-on]::after {
+  inset: -5px;
+  border-color: var(--thread);
+  animation: sewing 5s linear infinite;
+}
+
+@keyframes sewing {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.hearing {
+  padding: 0.375rem 0.25rem 0.25rem;
+  color: var(--ink-2);
+}
+
+.hearing b {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink);
+  font: 800 1.75rem / 1.05 var(--display);
+}
+
+.hearing small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: var(--fs-small);
+}
+
 .key {
   align-self: center;
   display: grid;
@@ -411,6 +479,10 @@
     right: 0.875rem;
     padding-inline: 0.9375rem;
     max-height: calc(100dvh - var(--kb, 0px) - 9rem);
+  }
+
+  .mic[data-extra] {
+    display: none;
   }
 
   .key {

@@ -1,4 +1,4 @@
-import { ArrowUp, Bookmark, CalendarDays, Inbox, Plus, Sparkles, Sun, UsersRound, X } from 'lucide-react'
+import { ArrowUp, Bookmark, CalendarDays, Inbox, Mic, Plus, Sparkles, Sun, UsersRound, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -22,6 +22,7 @@ import { REASON_TEXT, complete, meaning } from './draft'
 import { PhraseInput } from './PhraseInput'
 import { closePocket, dropSlot, openPocket, pocket, setPocketText } from './pocketStore'
 import { removeTemplate, saveTemplate, templates } from './templates'
+import { canDictate, useDictation } from './useDictation'
 import { useKeyboardInset, useRise } from './usePaper'
 import { usePreview } from './usePreview'
 import s from './Pocket.module.css'
@@ -44,6 +45,7 @@ type Job = { sent: string; hidden: boolean; abort: AbortController; how: Exclude
 
 export function Pocket({ pending }: { pending: number }) {
   const { open, text, slot, call } = useStore(pocket)
+  const [voice] = useState(canDictate)
   const navigate = useNavigate()
   const location = useLocation()
   const quota = useUser()?.smart_tasks_today
@@ -109,12 +111,35 @@ export function Pocket({ pending }: { pending: number }) {
     return settle(j.sent)
   }, [settle])
 
+  // ── Голос ──
+  /** Что было в поле до записи: сказанное дописывается, а не стирает набранное. */
+  const typed = useRef('')
+  const { listening, start: listen, finish: stopListening, cancel: dropVoice } = useDictation(
+    (said) => {
+      setPocketText([typed.current, said].filter(Boolean).join(' '))
+      setError(null)
+      setSpent(false)
+    },
+    (trouble) => toastError(trouble),
+  )
+  const dictate = () => {
+    if (listening) return stopListening()
+    typed.current = toBackground().trim()
+    setSpent(false)
+    setFocused(true)
+    // На телефоне клавиатура только мешала бы; на компьютере фокус остаётся в поле, чтобы закончить клавишей Enter.
+    if (isPhone()) input.current?.blur()
+    else input.current?.focus({ preventScroll: true })
+    listen()
+  }
+
   const close = useCallback(() => {
+    dropVoice()
     toBackground() // скрыть — не значит отменить
     input.current?.blur()
     setFocused(false)
     closePocket()
-  }, [toBackground])
+  }, [toBackground, dropVoice])
 
   // Вышли из аккаунта — ждать ответа незачем.
   useEffect(() => () => job.current?.abort.abort(), [])
@@ -251,6 +276,7 @@ export function Pocket({ pending }: { pending: number }) {
 
   const submit = async (how: 'auto' | 'ai' | 'as-is' = 'auto') => {
     if (busy || !text.trim()) return
+    dropVoice() // отправили — запоздалое слово не должно вернуться в поле
     // Enter могли нажать раньше, чем приехала подсказка для последних букв.
     let fresh: Parsed | null = preview?.of === text ? parsed : null
     if (!fresh && how !== 'ai') {
@@ -295,11 +321,18 @@ export function Pocket({ pending }: { pending: number }) {
 
   const active = open || focused
   const showPaper = active && !spent && (busy === 'ai' || Boolean(error) || drafts.length > 0 || Boolean(parsed && parsed.reason !== 'empty') || !text)
-  useRise(paper, `${drafts.length}-${busy}-${Boolean(error)}-${showPaper}-${parsed?.reason}`)
+  useRise(paper, `${listening}-${drafts.length}-${busy}-${Boolean(error)}-${showPaper}-${parsed?.reason}`)
   const kb = useKeyboardInset(active)
 
   let content: ReactNode
   if (busy === 'ai') content = <Stages stage={stage} onCancel={close} />
+  else if (!text && listening)
+    content = (
+      <p className={s.hearing}>
+        Говорите, как сказали бы человеку: <b>завтра в три созвон с Аней на полчаса</b>
+        <small>Речь распознаёт браузер, звук к нам не попадает.</small>
+      </p>
+    )
   else if (!text) content = <Starters onPick={(t) => { setPocketText(t); input.current?.focus() }} />
   else
     content = (
@@ -430,9 +463,10 @@ export function Pocket({ pending }: { pending: number }) {
               value={text}
               preview={preview}
               maxLength={4000}
-              placeholder="Что нужно сделать?"
+              placeholder={listening ? 'Слушаю…' : 'Что нужно сделать?'}
               aria-label="Новое дело: напишите обычными словами, что и когда"
               onChange={(next) => {
+                dropVoice() // взялись править руками
                 setPocketText(next)
                 // Пишут следующее дело, пока ИИ раскладывает прошлое, — не заставляем ждать.
                 if (job.current?.how === 'ai') toBackground()
@@ -445,6 +479,20 @@ export function Pocket({ pending }: { pending: number }) {
                 setSpent(false)
               }}
             />
+            {voice ? (
+              <button
+                type="button"
+                className={s.mic}
+                data-on={listening || undefined}
+                data-extra={(text.trim() && !listening) || undefined}
+                aria-pressed={listening}
+                aria-label={listening ? 'Закончить диктовку' : 'Продиктовать дело'}
+                title={listening ? 'Закончить' : 'Продиктовать'}
+                onClick={dictate}
+              >
+                <Mic size={20} strokeWidth={2.2} aria-hidden />
+              </button>
+            ) : null}
             {text.trim() ? (
               <button type="submit" className={s.send} data-ai={forAi || undefined} disabled={Boolean(busy)} aria-busy={Boolean(busy) || undefined}>
                 {busy ? <Spinner size={18} /> : forAi ? <Sparkles size={18} aria-hidden /> : <ArrowUp size={18} strokeWidth={2.6} aria-hidden />}
