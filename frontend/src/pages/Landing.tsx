@@ -1,566 +1,275 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/AuthContext'
-import { APP_NAME, LOGO_URL } from '../lib/branding'
+import { ArrowUp, Plus } from 'lucide-react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { AppLink, useGo } from '../app/nav'
+import { toneVar } from '../features/calendar/event'
+import { DraftRow } from '../features/capture/DraftRow'
+import rows from '../features/capture/DraftRow.module.css'
+import { PhraseInput } from '../features/capture/PhraseInput'
+import p from '../features/capture/Pocket.module.css'
+import { setPocketText } from '../features/capture/pocketStore'
+import { useKeyboardInset, useRise } from '../features/capture/usePaper'
+import slip from '../features/spaces/Slip.module.css'
+import { duration, longDate, fromKey } from '../lib/dates'
+import { leave, useFlip } from '../motion/flip'
+import { Avatar, Button, cx } from '../ui'
+import { Check } from '../ui/Check'
+import { PublicHeader } from './PublicHeader'
+import { onDay, timeOf, tomorrow, type Item } from './landing/sample'
+import { useDemo } from './landing/useDemo'
 import s from './Landing.module.css'
 
-const DECISION_CHOICES = [
-  {
-    key: 'A',
-    title: 'Полистать Telegram «всего минут пять»',
-    cost: '−42 минуты',
-    kicker: 'Знакомый сценарий',
-    result:
-      '«Ок, понимаю. Но твой блок защиты диплома уже две недели не двигался, поставлю на завтра 09:00, без дискуссий. Просто чтобы ты не проснулся в панике.»',
-  },
-  {
-    key: 'B',
-    title: 'Открыть слайды и сделать один блок',
-    cost: '+35 XP, +1 уровень',
-    kicker: 'Тот, кого хвалят',
-    result:
-      '«Хороший ход. 25 минут, и всё. Потом честная пауза, не перерабатывай. Я дальше сам разложу остаток вечера.»',
-  },
-  {
-    key: 'C',
-    title: 'Сказать другу: «давай завтра» и лечь',
-    cost: '+18 спокойствия',
-    kicker: 'Тот, что бывает редко',
-    result: '«Это не лень. Это режим. Завтрашний звонок я переставил на 19:30: у тебя будет окно. Спи.»',
-  },
-] as const
-
-const HOW_STEPS = [
-  {
-    chip: '01 · знакомство',
-    kicker: 'Знакомство',
-    title: 'Две минуты о тебе',
-    text: 'Цели, ритм сна, реальная загрузка и то, что бесит. Без анкеты на десять страниц: секретарю достаточно нескольких ответов, чтобы перестать предлагать тебе то, что ты не сделаешь.',
-  },
-  {
-    chip: '02 · сборка',
-    kicker: 'Сборка',
-    title: 'День строится сам',
-    text: 'Не ты складываешь календарь кубиками. Секретарь ставит окна, считает энергию и оставляет паузы там, где они нужны, а не там, где влезли.',
-  },
-  {
-    chip: '03 · ведение',
-    kicker: 'Ведение',
-    title: 'Наставник не отпускает',
-    text: 'Он помнит контекст, не давит моралью и доводит дело до «сделано», а не до «записано». Если ты слил блок, он не тычет, а перестраивает день.',
-  },
-  {
-    chip: '04 · финиш',
-    kicker: 'Финиш',
-    title: 'Вечером: факт',
-    text: 'Закрываешь день и видишь не «что осталось», а что реально сдвинулось. Это странно приятно: вместо вины, короткий итог.',
-  },
-] as const
-
-const RPG_QUOTES = [
-  '«Окей, следующий блок, 25 минут. Я не уйду, пока не закроешь.»',
-  '«Хороший ход. Дальше, честная пауза, не перерабатывай.»',
-  '«+35 опыта. Ты не на бумаге, ты в дне.»',
-  '«Уровень. Завтра начнём чуть смелее.»',
-] as const
-
-const AUDIENCE = [
-  {
-    id: 'masha',
-    photoSrc:
-      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=224&h=224&fit=crop&crop=faces&q=80',
-    photoAlt: 'Портрет молодой женщины',
-    name: 'Маша, 19',
-    role: 'Студентка',
-    pain: 'Три дедлайна и подработка, кажется, что не успеваю жить.',
-    back: 'Утро: маршрут уже разложен, что сдать сейчас, где окно на работу и когда офлайн без чувства вины.',
-  },
-  {
-    id: 'artem',
-    photoSrc:
-      'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=224&h=224&fit=crop&crop=faces&q=80',
-    photoAlt: 'Портрет молодого человека в деловом стиле',
-    name: 'Артём, 27',
-    role: 'Специалист',
-    pain: 'Чужие созвоны съедают день, задачи копятся быстрее, чем ты их озвучиваешь.',
-    back: 'Чужие просьбы становятся предложениями: принимаешь или отклоняешь. Твоё время больше не объявляется общим.',
-  },
-] as const
-
-const CLOCK_TICK_ROTATIONS = Array.from({ length: 12 }, (_, i) => ({
-  major: i % 3 === 0,
-  deg: i * 30,
-}))
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+/** Фразы и то, что из них выходит. marks — места, которые понял разбор: проверены на сервере. */
+const PHRASES: { text: string; marks: [number, number][]; out: string }[] = [
+  { text: 'купить молоко вечером', marks: [[14, 21]], out: 'Сегодня вечером, в свободные полчаса' },
+  { text: 'в пятницу с 10 до 12 воркшоп', marks: [[0, 9], [10, 20]], out: 'Пятница, 10:00–12:00' },
+  { text: 'до среды сдать отчёт, важно', marks: [[0, 8], [22, 27]], out: 'Не позже среды, с пометкой «важно»' },
+  { text: 'завтра в 9 зал, в 11 банк, вечером в кино', marks: [[0, 6], [7, 10], [16, 20], [27, 34]], out: 'Сразу три дела' },
+  { text: 'разложи подготовку к защите на неделю', marks: [], out: 'ИИ разложит по дням вокруг занятых часов' },
+]
 
 export default function Landing() {
-  const navigate = useNavigate()
-  const { user, ready } = useAuth()
-  const wrapRef = useRef<HTMLMainElement | null>(null)
-  const howCardRefs = useRef<(HTMLElement | null)[]>([])
-  const finalBlockRef = useRef<HTMLDivElement>(null)
+  const go = useGo()
+  const demo = useDemo()
+  const input = useRef<HTMLTextAreaElement>(null)
 
-  const [pickedDecision, setPickedDecision] = useState<number | null>(null)
-  const [howActive, setHowActive] = useState(0)
-  const [audienceFlipped, setAudienceFlipped] = useState<Record<string, boolean>>({})
-  const [rpg, setRpg] = useState({ lvl: 4, xp: 0, max: 200 })
-  const [rpgQuoteIdx, setRpgQuoteIdx] = useState(0)
-  const [finalMinutes, setFinalMinutes] = useState(0)
-
-  const goAuth = useCallback(() => {
-    navigate('/login')
-  }, [navigate])
-
-  useEffect(() => {
-    if (ready && user) {
-      navigate('/app', { replace: true })
-    }
-  }, [navigate, user, ready])
-
-  useEffect(() => {
-    const root = wrapRef.current
-    if (!root) return
-
-    const revealAll = () => {
-      root.querySelectorAll<HTMLElement>(`.${CSS.escape(s.reveal)}`).forEach((el) => {
-        el.classList.add(s.revealed)
-      })
-    }
-
-    if (prefersReducedMotion()) {
-      revealAll()
-      return
-    }
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return
-          entry.target.classList.add(s.revealed)
-          io.unobserve(entry.target)
-        })
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -8% 0px' },
-    )
-
-    root.querySelectorAll<HTMLElement>(`.${CSS.escape(s.reveal)}`).forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setRpg((p: { lvl: number; xp: number; max: number }) => ({ ...p, xp: 142 }))
-      return
-    }
-    const t = window.setTimeout(() => setRpg((p: { lvl: number; xp: number; max: number }) => ({ ...p, xp: 142 })), 700)
-    return () => window.clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 880px)')
-    const cards = howCardRefs.current.filter(Boolean) as HTMLElement[]
-
-    const update = () => {
-      if (!mq.matches) {
-        setHowActive(0)
-        return
-      }
-      const anchorY = window.innerHeight * 0.4
-      let bestI = 0
-      let bestD = Infinity
-      cards.forEach((c, i) => {
-        const r = c.getBoundingClientRect()
-        const center = r.top + r.height / 2
-        const d = Math.abs(center - anchorY)
-        if (d < bestD) {
-          bestD = d
-          bestI = i
-        }
-      })
-      setHowActive(bestI)
-    }
-
-    let raf = 0
-    const onScroll = () => {
-      if (raf) return
-      raf = window.requestAnimationFrame(() => {
-        raf = 0
-        update()
-      })
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    mq.addEventListener('change', update)
-    update()
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-      mq.removeEventListener('change', update)
-    }
-  }, [])
-
-  useEffect(() => {
-    const el = finalBlockRef.current
-    if (!el) return
-    if (prefersReducedMotion()) {
-      setFinalMinutes(24)
-      return
-    }
-    let raf = 0
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (!e.isIntersecting) return
-          const start = performance.now()
-          const duration = 1200
-          const target = 24
-          const tick = (now: number) => {
-            const p = Math.min(1, (now - start) / duration)
-            setFinalMinutes(Math.round(target * p))
-            if (p < 1) raf = requestAnimationFrame(tick)
-          }
-          raf = requestAnimationFrame(tick)
-          io.disconnect()
-        })
-      },
-      { threshold: 0.35 },
-    )
-    io.observe(el)
-    return () => {
-      cancelAnimationFrame(raf)
-      io.disconnect()
-    }
-  }, [])
-
-  const onDecisionClick = (index: number) => {
-    setPickedDecision((prev) => (prev === index ? null : index))
+  /** В аккаунт — вместе с тем, что уже написано: после входа карман откроется с этими делами. */
+  const start = (extra?: string) => {
+    setPocketText([...demo.mine.map((m) => m.said), extra ?? ''].filter(Boolean).join('\n'))
+    void go('/login?new', { state: { from: demo.mine.length || extra ? '/app?add' : '/app' } })
   }
-
-  const onRpgFocus = () => {
-    setRpg((p: { lvl: number; xp: number; max: number }) => {
-      let nextXp = p.xp + 35
-      let lvl = p.lvl
-      let max = p.max
-      while (nextXp >= max) {
-        nextXp -= max
-        lvl += 1
-        max = Math.round(max * 1.18)
-      }
-      return { lvl, xp: nextXp, max }
-    })
-    setRpgQuoteIdx((i) => (i + 1) % RPG_QUOTES.length)
-  }
-
-  const toggleAudience = (id: string) => {
-    setAudienceFlipped((prev) => ({ ...prev, [id]: !prev[id] }))
-  }
-
-  const stickyStep = HOW_STEPS[howActive] ?? HOW_STEPS[0]
 
   return (
-    <div className={s.body}>
-      <main ref={wrapRef} className={s.wrap}>
-        <header className={[s.topbar, s.reveal].join(' ')}>
-          <div className={s.logo}>
-            <img src={LOGO_URL} alt="" className={s.logoImg} width={160} height={48} decoding="async" />
-            <div className={s.logoText}>
-              {APP_NAME}
-              <small>pocketsecretary.ru</small>
-            </div>
-          </div>
-          <div className={s.topbarRight}>
-            <button type="button" className={[s.btnGhost, s.btnSmall].join(' ')} onClick={goAuth}>
-              Кабинет
-            </button>
-          </div>
-        </header>
+    <div className={s.page}>
+      <PublicHeader>
+        <AppLink to="/login" className={s.enter}>
+          Войти
+        </AppLink>
+      </PublicHeader>
 
-        <section
-          className={[s.hero, s.reveal].join(' ')}
-          style={{ '--reveal-delay': '60ms' } as CSSProperties}
-          aria-labelledby="hero-title"
-        >
+      <main>
+        <section className={s.hero}>
+          <div className={s.pitch}>
+            <h1>Просто напишите дело. Оно само встанет в календарь.</h1>
+            <p>Карманный секретарь понимает день, время и длительность, находит свободное окно и записывает дело в ваш Google Календарь.</p>
+          </div>
+          <div className={s.begin}>
+            <Button look="primary" className={s.cta} onClick={() => start(demo.showing ? '' : demo.text.trim())}>
+              Начать бесплатно
+            </Button>
+            <p>Или попробуйте прямо здесь: поле внизу настоящее.</p>
+          </div>
+          <Day items={demo.items} day={demo.day} />
+        </section>
+
+        <section className={s.part}>
           <div>
-            <span className={s.heroEyebrow}>Не список дел · Союзник в дне</span>
-            <h1 className={s.h1} id="hero-title">
-              Не догнать время.
-              <br />
-              Но день: <em>можно собрать</em>.
-            </h1>
-            <p className={s.heroLead}>
-              «Карманный секретарь»: это не планировщик. Это спутник, который собирает твой день за тебя и не отпускает после «записал».
-            </p>
-            <p className={s.heroSub}>
-              Ты приходишь, и вместо чистого экрана уже видишь, с чего начать. Чужие просьбы становятся предложениями, а не приказами. Вечер заканчивается фактом, а не виной.
-            </p>
-            <div className={s.heroCTA}>
-              <button type="button" className={s.btn} onClick={goAuth}>
-                Попробовать неделю бесплатно
-              </button>
-              <span className={s.heroMicro}>Без карты · без обязательств</span>
-            </div>
+            <h2>Пишите, как сказали бы вслух</h2>
+            <p>Обычные фразы разбираются мгновенно и без ИИ, поэтому добавлять дела можно сколько угодно. Нажмите на любую и посмотрите вниз.</p>
           </div>
-
-          <div className={s.clockWrap}>
-            <div className={s.clock} aria-hidden>
-              {CLOCK_TICK_ROTATIONS.map(({ major, deg }) => (
-                <div
-                  key={deg}
-                  className={[s.clockTick, major ? s.clockTickMajor : ''].filter(Boolean).join(' ')}
-                  style={{ transform: `translate(-50%, -100%) rotate(${deg}deg)` }}
-                />
-              ))}
-              <div className={s.clockHandHour} />
-              <div className={s.clockHandMin} />
-              <div className={s.clockHandSec} />
-              <div className={s.clockCap} />
-            </div>
-            <div className={s.clockStamp}>
-              <small>сегодня</small>день в кармане
-            </div>
-            <div className={s.clockNote}>«Слайды к защите? Ставлю 45 минут в 15:00.»</div>
-          </div>
-        </section>
-
-        <section className={s.reveal} aria-labelledby="dec-title">
-          <div className={s.secHead}>
-            <div className={s.secNum} aria-hidden>
-              01
-            </div>
-            <div className={s.secMeta}>
-              <span className={s.secKicker}>Один день, три развилки</span>
-              <h2 className={s.secTitle} id="dec-title">
-                Без секретаря ты <b>уже выбрал</b>, просто не заметил.
-              </h2>
-              <p className={s.secSub}>
-                Это типичный вечер вторника, нажми на блоки с твоими решениями и посмотри, что тебе сказал бы секретарь на то, что ты выбрал.
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={[s.decisions, s.decisionsSpaced].join(' ')}
-            role="radiogroup"
-            aria-label="Развилка вечера"
-          >
-            {DECISION_CHOICES.map((c, i) => {
-              const picked = pickedDecision === i
-              const dim = pickedDecision !== null && pickedDecision !== i
-              let cardClass = s.decisionCard
-              if (picked) cardClass = s.decisionCardPicked
-              else if (dim) cardClass = s.decisionCardDim
-
-              return (
+          <ul className={s.phrases}>
+            {PHRASES.map((x) => (
+              <li key={x.text}>
                 <button
-                  key={c.key}
                   type="button"
-                  className={cardClass}
-                  role="radio"
-                  aria-checked={picked}
-                  onClick={() => onDecisionClick(i)}
-                >
-                  <div className={s.dcBadge}>
-                    <span>{c.kicker}</span>
-                    <span className={s.dcKey}>{c.key}</span>
-                  </div>
-                  <h3 className={s.dcTitle}>{c.title}</h3>
-                  <div className={s.dcResult}>{c.result}</div>
-                  <div className={s.dcCost}>
-                    <span>цена</span>
-                    <span>{c.cost}</span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-
-          <div className={s.decisionFooter}>
-            <span>
-              <b>Идея простая:</b> мы не запрещаем тебе листать ленту. Мы просто показываем, что ты уже выбрал, и спрашиваем, точно ли это сегодня было нужнее всего.
-            </span>
-          </div>
-        </section>
-
-        <section className={s.reveal} aria-labelledby="how-title">
-          <div className={s.secHead}>
-            <div className={s.secNum} aria-hidden>
-              02
-            </div>
-            <div className={s.secMeta}>
-              <span className={s.secKicker}>Как это работает</span>
-              <h2 className={s.secTitle} id="how-title">
-                Четыре кадра без слова «оптимизация».
-              </h2>
-            </div>
-          </div>
-
-          <div className={[s.howWrap, s.howSpaced].join(' ')}>
-            <div className={s.howSticky}>
-              <div className={s.howStickyInner}>
-                <div className={s.howBigNum}>{String(howActive + 1).padStart(2, '0')}</div>
-                <p className={s.howKicker}>
-                  Шаг → <span>{stickyStep.kicker}</span>
-                </p>
-                <h3 className={s.howStickyTitle}>{stickyStep.title}</h3>
-              </div>
-            </div>
-            <div className={s.howCards}>
-              {HOW_STEPS.map((step, i) => (
-                <article
-                  key={step.chip}
-                  ref={(el) => {
-                    howCardRefs.current[i] = el
+                  onClick={() => {
+                    demo.change(x.text)
+                    input.current?.focus({ preventScroll: true })
                   }}
-                  className={howActive === i ? s.howCardActive : s.howCard}
                 >
-                  <span className={s.howChip}>{step.chip}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className={s.reveal} aria-labelledby="rpg-title">
-          <div className={s.secHead}>
-            <div className={s.secNum} aria-hidden>
-              03
-            </div>
-            <div className={s.secMeta}>
-              <span className={s.secKicker}>День как партия, не таблица</span>
-              <h2 className={s.secTitle} id="rpg-title">
-                Первый планировщик, где задача, это <b>опыт</b>.
-              </h2>
-              <p className={s.secSub}>Закрой фокус-блок и увидишь, как растёт уровень дня.</p>
-            </div>
-          </div>
-
-          <div className={[s.rpgMini, s.rpgSpaced].join(' ')}>
-            <div className={s.rpgRow}>
-              <div className={s.rpgRowTop}>
-                <span>
-                  УРОВЕНЬ <b>{rpg.lvl}</b>
-                </span>
-                <span>
-                  {rpg.xp} / {rpg.max} XP
-                </span>
-              </div>
-              <div className={s.rpgBar}>
-                <div className={s.rpgBarFill} style={{ width: `${Math.min(100, (rpg.xp / rpg.max) * 100)}%` }} />
-              </div>
-            </div>
-            <p className={s.rpgQuote}>{RPG_QUOTES[rpgQuoteIdx]}</p>
-            <div className={s.rpgActions}>
-              <button type="button" className={[s.btnGold, s.btnSmall].join(' ')} onClick={onRpgFocus}>
-                Закрыть фокус-блок · +35 XP
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section className={s.reveal} aria-labelledby="aud-title">
-          <div className={s.secHead}>
-            <div className={s.secNum} aria-hidden>
-              04
-            </div>
-            <div className={s.secMeta}>
-              <span className={s.secKicker}>Это для тебя, если</span>
-              <h2 className={s.secTitle} id="aud-title">
-                У тебя слишком много жизни и слишком мало <b>порядка</b>.
-              </h2>
-              <p className={s.secSub}>Переверни карточку и увидишь, как меняется день у такого же, как ты.</p>
-            </div>
-          </div>
-
-          <div className={[s.audGrid, s.audSpaced].join(' ')}>
-            {AUDIENCE.map((a) => (
-              <div key={a.id} className={s.flipScene}>
-                <button
-                  type="button"
-                  className={s.flipBtn}
-                  aria-pressed={audienceFlipped[a.id]}
-                  onClick={() => toggleAudience(a.id)}
-                >
-                  <div className={[s.flipInner, audienceFlipped[a.id] ? s.flipInnerFlipped : ''].filter(Boolean).join(' ')}>
-                    <div className={s.flipFace}>
-                      <img
-                        className={s.flipAvatarImg}
-                        src={a.photoSrc}
-                        alt={a.photoAlt}
-                        width={62}
-                        height={62}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <p className={s.flipName}>{a.name}</p>
-                      <p className={s.flipRole}>{a.role}</p>
-                      <p className={s.flipPain}>{a.pain}</p>
-                      <span className={s.flipHint}>перевернуть</span>
-                    </div>
-                    <div className={s.flipBack}>
-                      <p className={s.flipBackLabel}>как меняется день</p>
-                      <p className={s.flipBackText}>{a.back}</p>
-                      <span className={s.flipHint}>обратно</span>
-                    </div>
-                  </div>
+                  <span className={s.said}>{sewn(x.text, x.marks)}</span>
+                  <span className={s.got}>{x.out}</span>
                 </button>
-              </div>
+              </li>
             ))}
+          </ul>
+        </section>
+
+        <section className={s.part}>
+          <div>
+            <h2>Просьбы приходят предложениями</h2>
+            <p>Близкие и коллеги предлагают вам дело, а вы соглашаетесь или нет. В календаре появляется только то, на что вы ответили «да».</p>
+          </div>
+          <SampleSlip />
+        </section>
+
+        <section className={s.part}>
+          <div>
+            <h2>Дела остаются вашими</h2>
+          </div>
+          <div className={s.prose}>
+            <p>Всё записывается в ваш Google Календарь. Дела видны на телефоне, в почте и в любой программе, которой вы уже пользуетесь.</p>
+            <p>Доступ можно отозвать в любой момент в настройках Google. Дела при этом никуда не денутся.</p>
           </div>
         </section>
 
-        <section
-          ref={finalBlockRef}
-          className={[s.finalCta, s.reveal].join(' ')}
-          aria-labelledby="final-title"
-        >
-          <p className={s.finalEyebrow}>Без мотивационных плакатов</p>
-          <h2 className={s.finalTitle} id="final-title">
-            Попробуй <u>одну неделю</u>.
-            <br />
-            Не стало легче? Просто уйди.
-          </h2>
-          <div className={s.finalRow}>
-            <button type="button" className={s.btn} onClick={goAuth}>
-              Начать первую неделю
-            </button>
-          </div>
-          <div className={s.finalSummary}>
-            <span>
-              Пока ты тут, в твоём кармане лежит{' '}
-              <b>
-                <span>{finalMinutes}</span> минут
-              </b>
-              . Это твой первый день вместе. Дальше больше.
-            </span>
-          </div>
+        <section className={s.last}>
+          <h2>Что нужно сделать завтра?</h2>
+          <Button look="primary" className={s.cta} onClick={() => start(demo.showing ? '' : demo.text.trim())}>
+            Начать бесплатно
+          </Button>
+          <p>Обычные дела, календарь и совместные пространства — без ограничений. Через ИИ — три дела в день.</p>
         </section>
-
-        <footer className={[s.footerRow, s.reveal].join(' ')}>
-          <span>© {APP_NAME} · 2026</span>
-          <span className={s.footerLinks}>
-            <Link className={s.footerLink} to="/privacy">
-              политика
-            </Link>
-            <span className={s.footerDot} aria-hidden>
-              ·
-            </span>
-            <Link
-              className={s.footerLink}
-              to="/personal-data"
-              title="Согласие на обработку персональных данных"
-            >
-              согласие
-            </Link>
-          </span>
-        </footer>
       </main>
+
+      <footer className={s.footer}>
+        <span>Карманный секретарь, 2026</span>
+        <Link to="/privacy">Политика конфиденциальности</Link>
+        <Link to="/personal-data">Согласие на обработку данных</Link>
+      </footer>
+
+      <DemoPocket demo={demo} input={input} onStart={start} />
+    </div>
+  )
+}
+
+function sewn(text: string, marks: [number, number][]) {
+  const out = []
+  let at = 0
+  for (const [from, to] of marks) {
+    out.push(text.slice(at, from), <mark key={from}>{text.slice(from, to)}</mark>)
+    at = to
+  }
+  out.push(text.slice(at))
+  return out
+}
+
+// ─── Образец дня ───────────────────────────────────────────────────────────
+
+function Day({ items, day }: { items: Item[]; day: string }) {
+  const list = useRef<HTMLOListElement>(null)
+  const [done, setDone] = useState<Record<string, boolean>>({})
+  const shown = onDay(items, day)
+  useFlip(list, `${day}|${shown.map((i) => i.id).join()}`)
+  return (
+    <div className={s.day}>
+      <h2>{day === tomorrow() ? 'Завтра' : longDate(fromKey(day))}</h2>
+      <ol ref={list}>
+        {shown.map((i) => (
+          <li key={i.id} data-item={i.id} data-flip={i.id} data-flip-enter="none" data-mine={i.mine || undefined} data-done={done[i.id] || undefined} style={{ '--tone': toneVar(i.tone), '--under': 'var(--paper)' } as CSSProperties}>
+            <time>{timeOf(i) || 'весь день'}</time>
+            <Check checked={Boolean(done[i.id])} label={`Сделано: ${i.title}`} onToggle={() => setDone((d) => ({ ...d, [i.id]: !d[i.id] }))} />
+            <span className={s.what}>{i.title}</span>
+            <span className={s.long}>{i.start < 0 ? '' : duration(i.minutes)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+// ─── Карман ────────────────────────────────────────────────────────────────
+
+type PocketProps = { demo: ReturnType<typeof useDemo>; input: React.RefObject<HTMLTextAreaElement>; onStart: (extra?: string) => void }
+
+function DemoPocket({ demo, input, onStart }: PocketProps) {
+  const [focused, setFocused] = useState(false)
+  const added = demo.mine.length > 0 && !demo.text
+  const many = demo.mine.reduce((n, m) => n + m.tasks, 0) > 1
+  const up = demo.text ? demo.drafts.length > 0 || Boolean(demo.note) : added
+  const kb = useKeyboardInset(focused)
+  useRise(demo.paper, `${demo.drafts.length}-${Boolean(demo.note)}-${added}-${up}`)
+
+  // Уезжающий листок не должен опустеть раньше, чем скроется.
+  const shown = useRef<React.ReactNode>(null)
+  if (up)
+    shown.current = demo.note ? (
+      <div className={p.foot}>
+        <p className={p.note}>{demo.note.text}</p>
+        {demo.note.ai ? (
+          <Button look="primary" onClick={() => onStart(demo.text.trim())}>
+            Войти и разложить
+          </Button>
+        ) : null}
+      </div>
+    ) : added ? (
+      <div className={p.foot}>
+        <p className={p.note}>{many ? 'Дела на местах. Сохранить их в вашем календаре?' : 'Дело на месте. Сохранить его в вашем календаре?'}</p>
+        <Button look="primary" onClick={() => onStart()}>
+          Создать аккаунт
+        </Button>
+      </div>
+    ) : (
+      <ul className={rows.list}>
+        {demo.drafts.map((d, i) => (
+          <DraftRow key={i} draft={d} foreign onEdit={(change) => demo.edit(i, change)} />
+        ))}
+      </ul>
+    )
+
+  return (
+    <div className={p.pocket} data-open data-active={focused || demo.showing || undefined} style={{ '--kb': `${kb}px` } as CSSProperties}>
+      <div ref={demo.paper} className={p.paper} data-up={up || undefined} data-spent={!up || undefined} aria-live="polite" onPointerDown={(e) => (e.target as HTMLElement).closest('input, select, button, a') || e.preventDefault()}>
+        {shown.current}
+      </div>
+      <div className={p.dock} data-pocket>
+        <form
+          className={p.composer}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void demo.submit()
+          }}
+        >
+          <Plus size={20} className={p.lead} aria-hidden />
+          <PhraseInput
+            ref={input}
+            value={demo.text}
+            preview={demo.preview}
+            maxLength={300}
+            placeholder={demo.mine.length ? 'Что ещё?' : 'Что нужно сделать?'}
+            aria-label="Попробуйте: напишите дело обычными словами"
+            onChange={demo.change}
+            onSubmit={() => void demo.submit()}
+            onFocus={() => {
+              setFocused(true)
+              demo.takeOver()
+            }}
+            onBlur={() => setFocused(false)}
+          />
+          {demo.text.trim() ? (
+            <button type="submit" className={p.send} tabIndex={demo.showing ? -1 : 0}>
+              <ArrowUp size={18} strokeWidth={2.6} aria-hidden />
+              <span>Добавить</span>
+            </button>
+          ) : null}
+        </form>
+      </div>
+    </div>
+  )
+}
+
+// ─── Образец предложения ───────────────────────────────────────────────────
+
+function SampleSlip() {
+  const card = useRef<HTMLDivElement>(null)
+  const [answer, setAnswer] = useState<'yes' | 'no' | null>(null)
+  const reply = async (a: 'yes' | 'no') => {
+    if (card.current) await leave(card.current, a === 'yes' ? 'pocket' : 'fade').finished.catch(() => undefined)
+    setAnswer(a)
+  }
+  if (answer)
+    return (
+      <div className={s.answered}>
+        <p>{answer === 'yes' ? '«Замер кухни» теперь в вашем календаре, а Сергей видит, что вы согласны.' : 'Сергей увидит отказ. В вашем календаре ничего не изменилось.'}</p>
+        <Button look="quiet" onClick={() => setAnswer(null)}>
+          Показать ещё раз
+        </Button>
+      </div>
+    )
+  return (
+    <div ref={card} className={cx(slip.slip, s.slip)}>
+      <p className={slip.from}>
+        <Avatar name="Сергей" size={24} />
+        Сергей, «Ремонт»
+      </p>
+      <h3>Замер кухни под столешницу</h3>
+      <p className={slip.when}>завтра, 12:00–13:00</p>
+      <div className={slip.actions}>
+        <Button look="primary" onClick={() => void reply('yes')}>
+          Принять
+        </Button>
+        <Button onClick={() => void reply('no')}>Отказаться</Button>
+      </div>
     </div>
   )
 }

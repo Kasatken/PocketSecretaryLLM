@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/hex"
 	"log"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -29,6 +30,7 @@ func AppLocation() *time.Location { return appLocation }
 type Config struct {
 	Port             string
 	DatabaseURL      string
+	DBMaxConns       int // соединений с PostgreSQL на процесс
 	AllowedOrigin    string
 	JWTAccessSecret  string
 	JWTRefreshSecret string
@@ -39,16 +41,21 @@ type Config struct {
 	GoogleClientID     string
 	GoogleClientSecret string
 	GoogleRedirectURI  string
+	// GoogleStubURL — заглушка вместо серверов Google для локального запуска. Принимается только адрес этой машины.
+	GoogleStubURL string
 
-	OpenRouterAPIKey           string
-	OpenRouterModel            string
-	OpenRouterModelAdvice      string
-	OpenRouterReferer          string
-	OpenRouterProxy            string
+	OpenRouterAPIKey string
+	// LLMBaseURL — любой сервер с API в формате OpenAI: например, своя модель в Ollama или llama.cpp.
+	// Пусто — OpenRouter.
+	LLMBaseURL            string
+	OpenRouterModel       string
+	OpenRouterModelAdvice string
+	OpenRouterReferer     string
+	OpenRouterProxy       string
 	SmartTaskMaxTokens    int
 	AdviceMaxTokens       int
-	FreeSmartTaskLimit int
-	ProSmartTaskLimit  int
+	FreeSmartTaskLimit    int
+	ProSmartTaskLimit     int
 	// FreeAdviceRefreshPerHour — максимум принудительных refresh советника в час для Free-пользователей.
 	FreeAdviceRefreshPerHour int
 	// ProAdviceRefreshPerHour — то же для Pro.
@@ -76,6 +83,7 @@ func Load() Config {
 	return Config{
 		Port:             getEnv("PORT", "8080"),
 		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		DBMaxConns:       max(getEnvInt("DB_MAX_CONNS", 20), 1),
 		AllowedOrigin:    getEnv("CORS_ALLOWED_ORIGIN", "http://localhost:5173"),
 		JWTAccessSecret:  getEnv("JWT_ACCESS_SECRET", "dev-access-secret"),
 		JWTRefreshSecret: getEnv("JWT_REFRESH_SECRET", "dev-refresh-secret"),
@@ -86,19 +94,21 @@ func Load() Config {
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GoogleRedirectURI:  os.Getenv("GOOGLE_REDIRECT_URI"),
+		GoogleStubURL:      localURL(os.Getenv("GOOGLE_STUB_URL")),
 
-		OpenRouterAPIKey:           os.Getenv("OPENROUTER_API_KEY"),
-		OpenRouterModel:            getEnv("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
-		OpenRouterModelAdvice:      strings.TrimSpace(os.Getenv("OPENROUTER_MODEL_ADVICE")),
-		OpenRouterReferer:          getEnv("OPENROUTER_REFERER", "http://localhost:5173"),
-		OpenRouterProxy:            os.Getenv("OPENROUTER_PROXY"),
-		SmartTaskMaxTokens:    getEnvInt("SMART_TASK_MAX_TOKENS", 2048),
-		AdviceMaxTokens:       getEnvInt("ADVICE_MAX_TOKENS", 1100),
+		OpenRouterAPIKey:         os.Getenv("OPENROUTER_API_KEY"),
+		LLMBaseURL:               strings.TrimSpace(os.Getenv("LLM_BASE_URL")),
+		OpenRouterModel:          getEnv("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
+		OpenRouterModelAdvice:    strings.TrimSpace(os.Getenv("OPENROUTER_MODEL_ADVICE")),
+		OpenRouterReferer:        getEnv("OPENROUTER_REFERER", "http://localhost:5173"),
+		OpenRouterProxy:          os.Getenv("OPENROUTER_PROXY"),
+		SmartTaskMaxTokens:       getEnvInt("SMART_TASK_MAX_TOKENS", 4096),
+		AdviceMaxTokens:          getEnvInt("ADVICE_MAX_TOKENS", 1100),
 		FreeSmartTaskLimit:       getEnvInt("FREE_SMART_TASK_LIMIT", 3),
 		ProSmartTaskLimit:        getEnvInt("PRO_SMART_TASK_LIMIT", 15),
 		FreeAdviceRefreshPerHour: getEnvInt("FREE_ADVICE_REFRESH_PER_HOUR", 5),
 		ProAdviceRefreshPerHour:  getEnvInt("PRO_ADVICE_REFRESH_PER_HOUR", 20),
-		ProPromoCode:       strings.TrimSpace(os.Getenv("PRO_PROMO_CODE")),
+		ProPromoCode:             strings.TrimSpace(os.Getenv("PRO_PROMO_CODE")),
 
 		TelegramBotToken:      strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN")),
 		TelegramBotUsername:   strings.TrimPrefix(strings.TrimSpace(os.Getenv("TELEGRAM_BOT_USERNAME")), "@"),
@@ -108,6 +118,19 @@ func Load() Config {
 		AvatarMaxBytes:     int64(getEnvInt("AVATAR_MAX_BYTES", 2_000_000)),
 		TokenEncryptionKey: parseHexKey(os.Getenv("TOKEN_ENCRYPTION_KEY")),
 	}
+}
+
+// localURL пропускает только адреса этой машины: токены Google не должны уйти на чужой сервер из-за опечатки в настройках.
+func localURL(raw string) string {
+	raw = strings.TrimSuffix(strings.TrimSpace(raw), "/")
+	if raw == "" {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Hostname() != "127.0.0.1" && u.Hostname() != "localhost") {
+		log.Fatalf("FATAL: GOOGLE_STUB_URL годится только для локального запуска, а указан %q", raw)
+	}
+	return raw
 }
 
 // parseHexKey декодирует 64-символьный hex-ключ в 32 байта.

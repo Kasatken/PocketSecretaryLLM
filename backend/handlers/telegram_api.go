@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -31,8 +33,8 @@ func (c *telegramClient) call(ctx context.Context, method string, payload interf
 	if err != nil {
 		return err
 	}
-	url := fmt.Sprintf("https://api.telegram.org/bot%s/%s", c.token, method)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
+	endpoint := fmt.Sprintf("https://api.telegram.org/bot%s/%s", c.token, method)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
@@ -40,7 +42,12 @@ func (c *telegramClient) call(ctx context.Context, method string, payload interf
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return err
+		// Текст *url.Error содержит адрес запроса, а в нём — токен бота. В журнал он попасть не должен.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return fmt.Errorf("telegram %s: %w", method, err)
 	}
 	defer resp.Body.Close()
 

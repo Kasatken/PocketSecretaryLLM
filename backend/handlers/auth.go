@@ -37,6 +37,7 @@ type registerPayload struct {
 	Email       string `json:"email"`
 	Password    string `json:"password"`
 	DisplayName string `json:"display_name"`
+	Timezone    string `json:"timezone"` // таймзона устройства: без неё «завтра в 10» попадёт не в те часы
 }
 
 func NewAuthHandler(users *repository.UserRepository, tokens *security.TokenManager, cfg config.Config, smartTasks *repository.SmartTaskRepository, completions *repository.CalendarCompletionRepository) *AuthHandler {
@@ -81,7 +82,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to hash password", http.StatusInternalServerError)
 		return
 	}
-	user, err := h.users.Create(r.Context(), creds.Email, hash, strings.TrimSpace(creds.DisplayName))
+	_, tz := zone(creds.Timezone, nil)
+	user, err := h.users.Create(r.Context(), creds.Email, hash, strings.TrimSpace(creds.DisplayName), tz)
 	if err != nil {
 		if err == repository.ErrUserExists {
 			http.Error(w, "email already exists", http.StatusConflict)
@@ -210,12 +212,7 @@ func (h *AuthHandler) userJSONForResponse(ctx context.Context, userID int64, use
 		day, _ := repository.ParseQuotaDay(repository.QuotaDayUTC())
 		used, err := h.smartTasks.CountForDay(ctx, userID, day)
 		if err == nil {
-			limit := planSmartTaskLimit(h.cfg, user.Plan)
-			u["smart_tasks_today"] = map[string]interface{}{
-				"used":      used,
-				"limit":     limit,
-				"resets_at": repository.QuotaResetsAtUTC(),
-			}
+			u["smart_tasks_today"] = newQuotaState(used, aiLimit(h.cfg, user.Plan))
 		}
 	}
 	return u
@@ -223,7 +220,8 @@ func (h *AuthHandler) userJSONForResponse(ctx context.Context, userID int64, use
 
 func validateCredentials(email, password string) error {
 	email = strings.TrimSpace(strings.ToLower(email))
-	if !emailRegex.MatchString(email) {
+	// @telegram.local — служебные адреса пользователей бота, войти или зарегистрироваться с ними нельзя.
+	if !emailRegex.MatchString(email) || strings.HasSuffix(email, "@telegram.local") {
 		return &validationError{msg: "invalid email"}
 	}
 	if len(password) < 8 {

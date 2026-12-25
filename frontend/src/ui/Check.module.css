@@ -1,0 +1,61 @@
+/* --under — поверхность под пуговицей: пуговица закрывает собой строчку */
+.check {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 2px solid var(--tone);
+  background: var(--under, var(--ground));
+  color: var(--paper);
+  transition:
+    background-color var(--t-fade) ease-out,
+    border-color var(--t-fade) ease-out,
+    transform var(--t-press) ease-out;
+}
+
+/* Нажимать легко и пальцем: область больше рисунка */
+.check::after {
+  content: '';
+  position: absolute;
+  inset: -0.625rem;
+}
+
+.check:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--tone) 22%, var(--under, var(--ground)));
+}
+
+.check:active:not(:disabled) {
+  transform: scale(0.86);
+}
+
+.check:disabled {
+  border-style: dashed;
+}
+
+.check svg {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 260ms var(--ease-out) 60ms;
+}
+
+.check[aria-checked='true'] {
+  background: var(--leaf);
+  border-color: var(--leaf);
+}
+
+.check[aria-checked='true'] path {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}

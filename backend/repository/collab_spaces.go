@@ -10,21 +10,32 @@ import (
 )
 
 type Space struct {
-	ID         int64
-	Name       string
-	SpaceType  string
-	Policy     string
-	CreatedBy  int64
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	MyRole     string
-	MyShare    string
+	ID        int64
+	Name      string
+	SpaceType string
+	Policy    string
+	CreatedBy int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	MyRole    string
+	MyShare   string
+
+	// Кто ещё внутри — только в списке пространств: несколько лиц и общее число участников.
+	Members int64
+	Faces   []Face
+}
+
+// Face — участник, как его показывают в списках: имя и фото.
+type Face struct {
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
 }
 
 type SpaceMemberRow struct {
 	UserID      int64
 	DisplayName string
 	Email       string
+	AvatarURL   string
 	Role        string
 	ShareAccess string
 }
@@ -42,20 +53,19 @@ type SpaceInvite struct {
 }
 
 type TaskProposal struct {
-	ID             int64
-	SpaceID        int64
-	AuthorID       int64
-	AssigneeID     int64
-	Title          string
-	Description    string
-	ProposedStart  *time.Time
-	ProposedEnd    *time.Time
-	Payload        json.RawMessage
-	Status         string
-	AssigneeNote   string
+	ID            int64
+	SpaceID       int64
+	AuthorID      int64
+	AssigneeID    int64
+	Title         string
+	Description   string
+	ProposedStart *time.Time
+	ProposedEnd   *time.Time
+	Status        string
+	AssigneeNote  string
 	GoogleEventID string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // AcceptedProposalCalendarOverlay — принятое предложение для отображения в календаре у исполнителя.
@@ -123,7 +133,13 @@ func (r *CollabRepository) CreateSpace(ctx context.Context, createdBy int64, nam
 func (r *CollabRepository) ListSpacesForUser(ctx context.Context, userID int64) ([]Space, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT s.id, s.name, s.space_type, s.policy, s.created_by, s.created_at, s.updated_at,
-			m.role, m.share_access
+			m.role, m.share_access,
+			(SELECT COUNT(*) FROM space_members c WHERE c.space_id = s.id),
+			(SELECT COALESCE(json_agg(f), '[]') FROM (
+				SELECT TRIM(u.display_name) AS name, COALESCE(u.avatar_url, '') AS avatar
+				FROM space_members c INNER JOIN users u ON u.id = c.user_id
+				WHERE c.space_id = s.id AND c.user_id <> $1
+				ORDER BY c.user_id LIMIT 4) f)
 		FROM spaces s
 		INNER JOIN space_members m ON m.space_id = s.id AND m.user_id = $1
 		ORDER BY s.updated_at DESC, s.id DESC
@@ -135,7 +151,11 @@ func (r *CollabRepository) ListSpacesForUser(ctx context.Context, userID int64) 
 	var out []Space
 	for rows.Next() {
 		var s Space
-		if err := rows.Scan(&s.ID, &s.Name, &s.SpaceType, &s.Policy, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt, &s.MyRole, &s.MyShare); err != nil {
+		var faces []byte
+		if err := rows.Scan(&s.ID, &s.Name, &s.SpaceType, &s.Policy, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt, &s.MyRole, &s.MyShare, &s.Members, &faces); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(faces, &s.Faces); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -178,7 +198,7 @@ func (r *CollabRepository) GetMembership(ctx context.Context, spaceID, userID in
 
 func (r *CollabRepository) ListMembers(ctx context.Context, spaceID int64) ([]SpaceMemberRow, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT sm.user_id, u.display_name, u.email, sm.role, sm.share_access
+		SELECT sm.user_id, u.display_name, u.email, COALESCE(u.avatar_url, ''), sm.role, sm.share_access
 		FROM space_members sm
 		INNER JOIN users u ON u.id = sm.user_id
 		WHERE sm.space_id = $1
@@ -191,7 +211,7 @@ func (r *CollabRepository) ListMembers(ctx context.Context, spaceID int64) ([]Sp
 	var out []SpaceMemberRow
 	for rows.Next() {
 		var m SpaceMemberRow
-		if err := rows.Scan(&m.UserID, &m.DisplayName, &m.Email, &m.Role, &m.ShareAccess); err != nil {
+		if err := rows.Scan(&m.UserID, &m.DisplayName, &m.Email, &m.AvatarURL, &m.Role, &m.ShareAccess); err != nil {
 			return nil, err
 		}
 		out = append(out, m)
@@ -199,15 +219,61 @@ func (r *CollabRepository) ListMembers(ctx context.Context, spaceID int64) ([]Sp
 	return out, rows.Err()
 }
 
-func (r *CollabRepository) AddMember(ctx context.Context, spaceID, userID int64, role, shareAccess string) error {
-	_, err := r.db.ExecContext(ctx, `
+// AcceptInvite гасит приглашение и добавляет участника одной транзакцией. false — ссылку уже использовали:
+// удаление строки проходит только у одного из одновременных запросов.
+func (r *CollabRepository) AcceptInvite(ctx context.Context, inv *SpaceInvite, userID int64) (bool, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	res, err := tx.ExecContext(ctx, `DELETE FROM space_invites WHERE id = $1 AND expires_at > NOW()`, inv.ID)
+	if err != nil {
+		return false, err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO space_members (space_id, user_id, role, share_access)
 		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (space_id, user_id) DO UPDATE SET
-			role = EXCLUDED.role,
-			share_access = EXCLUDED.share_access
-	`, spaceID, userID, role, shareAccess)
-	return err
+		ON CONFLICT (space_id, user_id) DO NOTHING
+	`, inv.SpaceID, userID, inv.Role, inv.ShareAccess); err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE spaces SET updated_at = NOW() WHERE id = $1`, inv.SpaceID); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
+}
+
+// RemoveMember убирает участника и снимает его неотвеченные предложения — и ему, и от него.
+func (r *CollabRepository) RemoveMember(ctx context.Context, spaceID, userID int64) (bool, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	res, err := tx.ExecContext(ctx, `DELETE FROM space_members WHERE space_id = $1 AND user_id = $2`, spaceID, userID)
+	if err != nil {
+		return false, err
+	}
+	// Вместе с человеком гаснут и его ссылки: иначе убранный координатор вернулся бы по своей же.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM space_invites WHERE space_id = $1 AND created_by = $2`, spaceID, userID); err != nil {
+		return false, err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE task_proposals SET status = 'superseded', updated_at = NOW()
+		WHERE space_id = $1 AND status = 'pending' AND (assignee_id = $2 OR author_id = $2)
+	`, spaceID, userID); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 func (r *CollabRepository) CreateInvite(ctx context.Context, spaceID, createdBy int64, token, invitedEmail, role, shareAccess string, expiresAt time.Time) error {
@@ -234,11 +300,6 @@ func (r *CollabRepository) GetInviteByToken(ctx context.Context, token string) (
 		return nil, err
 	}
 	return &inv, nil
-}
-
-func (r *CollabRepository) DeleteInvite(ctx context.Context, inviteID int64) error {
-	_, err := r.db.ExecContext(ctx, `DELETE FROM space_invites WHERE id = $1`, inviteID)
-	return err
 }
 
 func (r *CollabRepository) IsMember(ctx context.Context, spaceID, userID int64) (bool, error) {
@@ -294,38 +355,50 @@ func (r *CollabRepository) ListAcceptedProposalCalendarOverlays(ctx context.Cont
 	return out, rows.Err()
 }
 
-// PendingProposalAssigneeSummary — пространства, где у пользователя есть ожидающие ответа предложения (он исполнитель).
-type PendingProposalAssigneeSummary struct {
-	SpaceID       int64
-	SpaceName     string
-	PendingCount  int64
-	LatestTitle   string
-	LatestCreated time.Time
+// PendingProposal — предложение, на которое ждут ответа, вместе с тем, кто и откуда его прислал.
+type PendingProposal struct {
+	TaskProposal
+	SpaceName    string
+	AuthorName   string
+	AuthorAvatar string
 }
 
-func (r *CollabRepository) ListPendingProposalsForAssignee(ctx context.Context, userID int64) ([]PendingProposalAssigneeSummary, error) {
+// PendingProposals возвращает всё, на что пользователь ещё не ответил: сначала то, что начинается раньше.
+func (r *CollabRepository) PendingProposals(ctx context.Context, userID int64) ([]PendingProposal, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT s.id, s.name, COUNT(tp.id) AS cnt,
-			(array_agg(tp.title ORDER BY tp.created_at DESC))[1],
-			MAX(tp.created_at)
+		SELECT tp.id, tp.space_id, tp.author_id, tp.assignee_id, tp.title, tp.description,
+			tp.proposed_start, tp.proposed_end, tp.status, tp.created_at, tp.updated_at,
+			s.name, COALESCE(NULLIF(TRIM(u.display_name), ''), u.email), COALESCE(u.avatar_url, '')
 		FROM task_proposals tp
 		INNER JOIN spaces s ON s.id = tp.space_id
 		INNER JOIN space_members sm ON sm.space_id = tp.space_id AND sm.user_id = $1
+		INNER JOIN users u ON u.id = tp.author_id
 		WHERE tp.assignee_id = $1 AND tp.status = 'pending'
-		GROUP BY s.id, s.name
-		ORDER BY MAX(tp.created_at) DESC
+		ORDER BY tp.proposed_start NULLS LAST, tp.created_at DESC
+		LIMIT 100
 	`, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []PendingProposalAssigneeSummary
+	var out []PendingProposal
 	for rows.Next() {
-		var row PendingProposalAssigneeSummary
-		if err := rows.Scan(&row.SpaceID, &row.SpaceName, &row.PendingCount, &row.LatestTitle, &row.LatestCreated); err != nil {
+		var p PendingProposal
+		var start, end sql.NullTime
+		if err := rows.Scan(
+			&p.ID, &p.SpaceID, &p.AuthorID, &p.AssigneeID, &p.Title, &p.Description,
+			&start, &end, &p.Status, &p.CreatedAt, &p.UpdatedAt,
+			&p.SpaceName, &p.AuthorName, &p.AuthorAvatar,
+		); err != nil {
 			return nil, err
 		}
-		out = append(out, row)
+		if start.Valid {
+			p.ProposedStart = &start.Time
+		}
+		if end.Valid {
+			p.ProposedEnd = &end.Time
+		}
+		out = append(out, p)
 	}
 	return out, rows.Err()
 }
@@ -333,10 +406,11 @@ func (r *CollabRepository) ListPendingProposalsForAssignee(ctx context.Context, 
 func (r *CollabRepository) ListProposals(ctx context.Context, spaceID int64) ([]TaskProposal, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, space_id, author_id, assignee_id, title, description,
-			proposed_start, proposed_end, payload::text, status, assignee_note, google_event_id, created_at, updated_at
+			proposed_start, proposed_end, status, assignee_note, google_event_id, created_at, updated_at
 		FROM task_proposals
 		WHERE space_id = $1
 		ORDER BY created_at DESC
+		LIMIT 200
 	`, spaceID)
 	if err != nil {
 		return nil, err
@@ -346,10 +420,9 @@ func (r *CollabRepository) ListProposals(ctx context.Context, spaceID int64) ([]
 	for rows.Next() {
 		var p TaskProposal
 		var start, end sql.NullTime
-		var payloadStr string
 		if err := rows.Scan(
 			&p.ID, &p.SpaceID, &p.AuthorID, &p.AssigneeID, &p.Title, &p.Description,
-			&start, &end, &payloadStr, &p.Status, &p.AssigneeNote, &p.GoogleEventID, &p.CreatedAt, &p.UpdatedAt,
+			&start, &end, &p.Status, &p.AssigneeNote, &p.GoogleEventID, &p.CreatedAt, &p.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -361,7 +434,6 @@ func (r *CollabRepository) ListProposals(ctx context.Context, spaceID int64) ([]
 			t := end.Time
 			p.ProposedEnd = &t
 		}
-		p.Payload = json.RawMessage(payloadStr)
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -370,14 +442,13 @@ func (r *CollabRepository) ListProposals(ctx context.Context, spaceID int64) ([]
 func (r *CollabRepository) GetProposal(ctx context.Context, proposalID int64) (*TaskProposal, error) {
 	var p TaskProposal
 	var start, end sql.NullTime
-	var payloadStr string
 	err := r.db.QueryRowContext(ctx, `
 		SELECT id, space_id, author_id, assignee_id, title, description,
-			proposed_start, proposed_end, payload::text, status, assignee_note, google_event_id, created_at, updated_at
+			proposed_start, proposed_end, status, assignee_note, google_event_id, created_at, updated_at
 		FROM task_proposals WHERE id = $1
 	`, proposalID).Scan(
 		&p.ID, &p.SpaceID, &p.AuthorID, &p.AssigneeID, &p.Title, &p.Description,
-		&start, &end, &payloadStr, &p.Status, &p.AssigneeNote, &p.GoogleEventID, &p.CreatedAt, &p.UpdatedAt,
+		&start, &end, &p.Status, &p.AssigneeNote, &p.GoogleEventID, &p.CreatedAt, &p.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -393,17 +464,13 @@ func (r *CollabRepository) GetProposal(ctx context.Context, proposalID int64) (*
 		t := end.Time
 		p.ProposedEnd = &t
 	}
-	p.Payload = json.RawMessage(payloadStr)
 	return &p, nil
 }
 
-func (r *CollabRepository) CreateProposal(ctx context.Context, spaceID, authorID, assigneeID int64, title, description string, proposedStart, proposedEnd *time.Time, payload json.RawMessage) (*TaskProposal, error) {
+func (r *CollabRepository) CreateProposal(ctx context.Context, spaceID, authorID, assigneeID int64, title, description string, proposedStart, proposedEnd *time.Time) (*TaskProposal, error) {
 	title = strings.TrimSpace(title)
 	if title == "" {
 		return nil, errors.New("empty title")
-	}
-	if len(payload) == 0 {
-		payload = json.RawMessage(`{}`)
 	}
 	var start, end sql.NullTime
 	if proposedStart != nil {
@@ -414,10 +481,10 @@ func (r *CollabRepository) CreateProposal(ctx context.Context, spaceID, authorID
 	}
 	var id int64
 	err := r.db.QueryRowContext(ctx, `
-		INSERT INTO task_proposals (space_id, author_id, assignee_id, title, description, proposed_start, proposed_end, payload)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+		INSERT INTO task_proposals (space_id, author_id, assignee_id, title, description, proposed_start, proposed_end)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id
-	`, spaceID, authorID, assigneeID, title, description, start, end, string(payload)).Scan(&id)
+	`, spaceID, authorID, assigneeID, title, description, start, end).Scan(&id)
 	if err != nil {
 		return nil, err
 	}

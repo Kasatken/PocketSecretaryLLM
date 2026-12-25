@@ -10,10 +10,10 @@ import (
 )
 
 type GoogleCalendarLink struct {
-	UserID       int64
-	GoogleSub    string
-	EmailHint    string
-	HasRefresh   bool
+	UserID     int64
+	GoogleSub  string
+	EmailHint  string
+	HasRefresh bool
 }
 
 type GoogleCalendarRepository struct {
@@ -38,7 +38,17 @@ func (r *GoogleCalendarRepository) Upsert(ctx context.Context, userID int64, goo
 			storedToken = encrypted
 		}
 	}
-	_, err := r.db.ExecContext(ctx, `
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	// Один Google-аккаунт — один аккаунт приложения. Человек только что подтвердил, что он владелец,
+	// поэтому старая привязка (например, забытый аккаунт с другой почтой) уступает новой.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM user_google_calendar WHERE google_sub = $1 AND user_id <> $2`, googleSub, userID); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
 		INSERT INTO user_google_calendar (user_id, google_sub, email_hint, refresh_token, updated_at)
 		VALUES ($1, $2, $3, $4, NOW())
 		ON CONFLICT (user_id) DO UPDATE SET
@@ -50,7 +60,10 @@ func (r *GoogleCalendarRepository) Upsert(ctx context.Context, userID int64, goo
 			END,
 			updated_at = NOW()
 	`, userID, googleSub, emailHint, storedToken)
-	return err
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *GoogleCalendarRepository) GetByUserID(ctx context.Context, userID int64) (*GoogleCalendarLink, error) {

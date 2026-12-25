@@ -22,7 +22,9 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-func scanUser(row interface{ Scan(dest ...interface{}) error }) (*models.User, error) {
+func scanUser(row interface {
+	Scan(dest ...interface{}) error
+}) (*models.User, error) {
 	var u models.User
 	var last sql.NullTime
 	err := row.Scan(
@@ -52,15 +54,15 @@ func scanUser(row interface{ Scan(dest ...interface{}) error }) (*models.User, e
 	return &u, nil
 }
 
-func (r *UserRepository) Create(ctx context.Context, email, passwordHash, displayName string) (*models.User, error) {
+func (r *UserRepository) Create(ctx context.Context, email, passwordHash, displayName, timezone string) (*models.User, error) {
 	email = strings.TrimSpace(strings.ToLower(email))
 	row := r.db.QueryRowContext(ctx, `
-		INSERT INTO users (email, password_hash, display_name)
-		VALUES ($1, $2, $3)
+		INSERT INTO users (email, password_hash, display_name, timezone)
+		VALUES ($1, $2, $3, $4)
 		RETURNING id, email, password_hash, display_name, avatar_url, bio,
 			personalization_note, chronotype, timezone,
 			experience_points, level, plan, created_at, updated_at, last_login_at
-	`, email, passwordHash, displayName)
+	`, email, passwordHash, displayName, timezone)
 	u, err := scanUser(row)
 	if err != nil {
 		var pqErr *pq.Error
@@ -187,18 +189,6 @@ func (r *UserRepository) SetAvatarURL(ctx context.Context, userID int64, url str
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE users SET avatar_url = $2, updated_at = NOW() WHERE id = $1
 	`, userID, url)
-	return err
-}
-
-// AddExperienceInTx adds delta to experience_points and sets level = 1 + floor(new_total / 100).
-func (r *UserRepository) AddExperienceInTx(ctx context.Context, tx *sql.Tx, userID int64, delta int64) error {
-	_, err := tx.ExecContext(ctx, `
-		UPDATE users SET
-			experience_points = experience_points + $2,
-			level = ((experience_points + $2) / 100) + 1,
-			updated_at = NOW()
-		WHERE id = $1
-	`, userID, delta)
 	return err
 }
 

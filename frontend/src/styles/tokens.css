@@ -1,0 +1,155 @@
+/*
+ * Единственное место, где живут цвета, размеры и движение.
+ * Материалы: бумага (--paper), джинса (--denim), строчка (--thread), латунь (--brass).
+ * Компоненты используют только эти имена, поэтому тёмная тема — один блок ниже.
+ */
+:root {
+  color-scheme: light;
+
+  /* Поверхности */
+  --ground: #edf1ea;
+  --paper: #fbfcf9;
+  --paper-2: #f2f5ef;
+  --paper-3: #e6ebe2;
+  --line: #dbe2d7;
+  --scrim: rgba(18, 28, 21, 0.38);
+
+  /* Текст */
+  --ink: #1b2a20;
+  --ink-2: #4a5b50;
+  --ink-3: #5a6a60;
+
+  /* Карман */
+  --denim: #1c3b28;
+  --denim-2: #26492f;
+  --denim-3: #142c1d;
+  --thread: #cfe08f;
+  --on-denim: #f1f6e8;
+  --on-denim-2: #b5c8b2;
+
+  /* Акценты: зелёный — действие, латунь — «сейчас» и награды, красный — срочное */
+  --leaf: #2b6f2c;
+  --leaf-press: #225a23;
+  --on-leaf: #ffffff;
+  --leaf-wash: #e1ecdb;
+  --brass: #b5852b;
+  --brass-ink: #7d5a14;
+  --brass-wash: #f4ead2;
+  --alert: #b3392a;
+  --alert-wash: #f7e4df;
+
+  /* Цвета событий: номера совпадают с colorId Google */
+  --tone-0: #2b6f2c;
+  --tone-1: #6577c0;
+  --tone-2: #3f8f69;
+  --tone-3: #8656b4;
+  --tone-4: #c95f55;
+  --tone-5: #b98a14;
+  --tone-6: #cb6526;
+  --tone-7: #2585a8;
+  --tone-8: #66716a;
+  --tone-9: #4059b0;
+  --tone-10: #2f7d4a;
+  --tone-11: #b3392a;
+  --tone-mix: 13%;
+
+  /* Шрифты и размеры */
+  --display: 'Bitter', 'Georgia', serif;
+  --text: 'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-display: clamp(1.75rem, 1.35rem + 1.6vw, 2.375rem);
+  --fs-title: 1.375rem;
+  --fs-heading: 1.0625rem;
+  --fs-body: 1rem;
+  --fs-small: 0.9rem;
+  --fs-tiny: 0.8125rem;
+
+  /* Отступы */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4.5rem;
+
+  /* Скругления растут вместе с предметом: событие, кнопка, лист, карман */
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 18px;
+  --r-pocket: 26px;
+
+  /* Тень есть только у того, что действительно приподнято */
+  --lift-1: 0 1px 2px rgba(27, 42, 32, 0.07), 0 8px 24px -12px rgba(27, 42, 32, 0.22);
+  --lift-2: 0 2px 6px rgba(27, 42, 32, 0.08), 0 28px 64px -24px rgba(27, 42, 32, 0.38);
+
+  /* Движение. Кривые посчитаны из физики пружины: response 0,36 с, затухание 1 (без отскока) и 0,78 (после броска). */
+  --t-press: 110ms;
+  --t-fade: 160ms;
+  --t-quick: 365ms;
+  --t-spring: 545ms;
+  --t-lively: 510ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --quick: var(--ease-out);
+  --spring: var(--ease-out);
+  --lively: var(--ease-out);
+
+  /* Каркас */
+  --header-h: 4rem;
+  --dock-h: 5.25rem;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --quick: linear(0, 0.0465, 0.1498, 0.273, 0.3961, 0.5087, 0.6067, 0.6891, 0.7568, 0.8113, 0.8546, 0.8886, 0.9152, 0.9356, 0.9514, 0.9634, 0.9725, 0.9794, 0.9847, 0.9886, 0.9915, 0.9937, 0.9953, 0.9965, 0.9975, 0.9981, 0.9986, 0.999, 1);
+    --spring: linear(0, 0.0462, 0.1487, 0.2713, 0.3939, 0.5063, 0.6043, 0.6867, 0.7545, 0.8093, 0.8528, 0.8871, 0.9139, 0.9346, 0.9505, 0.9627, 0.9719, 0.979, 0.9843, 0.9883, 0.9913, 0.9935, 0.9952, 0.9964, 0.9974, 0.9981, 0.9986, 0.9989, 1);
+    --lively: linear(0, 0.0387, 0.132, 0.2526, 0.3817, 0.5068, 0.6205, 0.7188, 0.8004, 0.8658, 0.9163, 0.9539, 0.9807, 0.9988, 1.0103, 1.0167, 1.0195, 1.0198, 1.0186, 1.0165, 1.014, 1.0115, 1.009, 1.0069, 1.005, 1.0035, 1.0023, 1.0014, 1);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ground: #101612;
+  --paper: #19211b;
+  --paper-2: #202a23;
+  --paper-3: #2a362d;
+  --line: #2c3930;
+  --scrim: rgba(4, 8, 5, 0.6);
+
+  --ink: #e8eee6;
+  --ink-2: #b0beb3;
+  --ink-3: #94a398;
+
+  --denim: #1f4430;
+  --denim-2: #2a553c;
+  --denim-3: #173523;
+
+  --leaf: #86c873;
+  --leaf-press: #9dd68c;
+  --on-leaf: #10200f;
+  --leaf-wash: #243526;
+  --brass: #d5a850;
+  --brass-ink: #e2bd72;
+  --brass-wash: #352d1a;
+  --alert: #ec8b78;
+  --alert-wash: #3b2420;
+
+  --tone-0: #86c873;
+  --tone-1: #9aa8e6;
+  --tone-2: #74c09c;
+  --tone-3: #b991e0;
+  --tone-4: #ea968d;
+  --tone-5: #dcb64e;
+  --tone-6: #ea9a66;
+  --tone-7: #6cbcd8;
+  --tone-8: #a3aea7;
+  --tone-9: #8a9fea;
+  --tone-10: #74bf8d;
+  --tone-11: #ec8b78;
+  --tone-mix: 20%;
+
+  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --lift-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 28px 64px -24px rgba(0, 0, 0, 0.85);
+}

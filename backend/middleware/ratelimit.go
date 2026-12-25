@@ -1,9 +1,6 @@
 package middleware
 
 import (
-	"net"
-	"net/http"
-	"strings"
 	"sync"
 	"time"
 )
@@ -13,57 +10,49 @@ type bucket struct {
 	started time.Time
 }
 
+// RateLimiter ограничивает число обращений за окно времени. Ключ — что угодно: IP, id пользователя.
 type RateLimiter struct {
 	mu      sync.Mutex
 	limit   int
 	window  time.Duration
 	buckets map[string]bucket
+	swept   time.Time
 }
 
+// NewRateLimiter разрешает limit обращений за window.
 func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
-	return &RateLimiter{
-		limit:   limit,
-		window:  window,
-		buckets: make(map[string]bucket),
-	}
+	return &RateLimiter{limit: limit, window: window, buckets: make(map[string]bucket), swept: time.Now()}
 }
 
-func (l *RateLimiter) Allow(ip string) bool {
+// Allow учитывает обращение и говорит, можно ли его выполнить.
+func (l *RateLimiter) Allow(key string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	now := time.Now()
-	b := l.buckets[ip]
+	l.sweep(now)
+	b := l.buckets[key]
 	if b.started.IsZero() || now.Sub(b.started) > l.window {
-		l.buckets[ip] = bucket{count: 1, started: now}
+		l.buckets[key] = bucket{count: 1, started: now}
 		return true
 	}
 	if b.count >= l.limit {
 		return false
 	}
 	b.count++
-	l.buckets[ip] = b
+	l.buckets[key] = b
 	return true
 }
 
-func (l *RateLimiter) Middleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := clientIP(r)
-		if !l.Allow(ip) {
-			http.Error(w, "too many requests", http.StatusTooManyRequests)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-func clientIP(r *http.Request) string {
-	host := r.RemoteAddr
-	if strings.Contains(host, ":") {
-		parsedHost, _, err := net.SplitHostPort(host)
-		if err == nil {
-			return parsedHost
+// sweep раз в окно убирает истёкшие записи: без этого каждый новый IP оставался бы в памяти навсегда.
+func (l *RateLimiter) sweep(now time.Time) {
+	if now.Sub(l.swept) < l.window {
+		return
+	}
+	l.swept = now
+	for key, b := range l.buckets {
+		if now.Sub(b.started) > l.window {
+			delete(l.buckets, key)
 		}
 	}
-	return host
 }

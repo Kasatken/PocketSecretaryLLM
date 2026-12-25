@@ -2,10 +2,12 @@
  * Демо-режим (`vite build --mode demo`): перехватывает fetch('/api/…') и отвечает
  * вымышленными данными из памяти — без бэкенда, Google и ИИ. Состояние живёт до перезагрузки вкладки.
  */
-import type { User } from '../auth/AuthContext'
-import type { ApiCalendarEvent } from '../lib/calendarApi'
-import type { BacklogIdea } from '../lib/backlogApi'
-import type { Space, SpaceMember, TaskProposal } from '../lib/spacesApi'
+import type { Idea } from '../features/backlog/store'
+import type { ApiEvent } from '../features/calendar/event'
+import type { Draft, PlacedTask } from '../features/capture/capture'
+import type { User } from '../features/session/session'
+import type { Proposal, Space, SpaceMember } from '../features/spaces/api'
+import { parseDemo } from './parse'
 
 const ME = 1
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -113,9 +115,9 @@ const WEEKEND_POOL: Slot[][] = [
 ]
 
 let nextEventId = 1
-const events: ApiCalendarEvent[] = []
+const events: ApiEvent[] = []
 
-function pushSlot(dayOffset: number, s: Slot, extra?: Partial<ApiCalendarEvent>) {
+function pushSlot(dayOffset: number, s: Slot, extra?: Partial<ApiEvent>) {
   const start = at(dayOffset, s[0], s[1])
   const end = at(dayOffset, s[2], s[3])
   events.push({
@@ -126,8 +128,8 @@ function pushSlot(dayOffset: number, s: Slot, extra?: Partial<ApiCalendarEvent>)
     all_day: false,
     color_id: s[5],
     is_break: s[6] === true,
-    // Всё, что уже прошло, — выполнено: иначе поверх «Сегодня» всплывёт доводчик.
-    completed: end.getTime() < Date.now(),
+    // Прошедшее отмечено, кроме двух вчерашних дел: на них видно, как разбирается незакрытое.
+    completed: end.getTime() < Date.now() && !(dayOffset === -1 && s[0] >= 15 && !s[6]),
     ...extra,
   })
 }
@@ -155,27 +157,47 @@ for (const [off, title, color] of [
     start: startOfDay(off).toISOString(),
     end: startOfDay(off + 1).toISOString(),
     all_day: true,
+    day: ymd(startOfDay(off)),
+    end_day: ymd(startOfDay(off + 1)),
     color_id: color,
     completed: off < 0,
   })
 }
 
-function findFreeHour(dayOffset: number, fromHour: number): number {
-  for (let h = fromHour; h < 22; h++) {
-    const s = at(dayOffset, h).getTime()
-    const e = s + 60 * 60 * 1000
-    const busy = events.some(
-      (ev) => !ev.all_day && new Date(ev.start).getTime() < e && new Date(ev.end).getTime() > s,
-    )
-    if (!busy) return h
-  }
-  return fromHour
+const PART_HOURS: Record<string, [number, number]> = {
+  morning: [8, 12], lunch: [12, 14], day: [12, 17], afternoon: [14, 18], evening: [18, 22], late: [21, 23], night: [22, 24],
 }
+
+/** Ставит дело в календарь: на названное время или в первое свободное окно. */
+function place(d: Draft, color = d.high ? '11' : '5'): PlacedTask {
+  const minutes = d.duration ?? d.guess ?? 60
+  let off = d.date ? Math.round((new Date(`${d.date}T00:00:00`).getTime() - startOfDay(0).getTime()) / DAY_MS) : 0
+  let start: Date | null = d.time ? at(off, Number(d.time.slice(0, 2)), Number(d.time.slice(3))) : null
+  for (; !start; off++) {
+    const [from, to] = PART_HOURS[d.part ?? ''] ?? [9, 21]
+    for (let m = from * 60; m + minutes <= to * 60 && !start; m += 15) {
+      const s = at(off, 0, m)
+      const e = s.getTime() + minutes * 60_000
+      if (s.getTime() < Date.now() + 10 * 60_000) continue
+      if (!events.some((ev) => !ev.all_day && new Date(ev.start).getTime() < e && new Date(ev.end).getTime() > s.getTime())) start = s
+    }
+  }
+  const end = new Date(start.getTime() + minutes * 60_000)
+  const event: ApiEvent = {
+    id: `demo-${nextEventId++}`, title: d.title, start: start.toISOString(), end: end.toISOString(), all_day: false,
+    color_id: d.color_id ?? color, completed: false,
+  }
+  events.push(event)
+  const hm = (x: Date) => x.toTimeString().slice(0, 5)
+  return { title: d.title, date: ymd(start), time: hm(start), end_time: hm(end), kind: 'task', picked: !d.time, event }
+}
+
+const outcome = (source: 'quick' | 'ai', tasks: PlacedTask[]) => ({ ok: true, source, tasks, events: tasks.map((t) => t.event) })
 
 // ─── Бэклог ────────────────────────────────────────────────────────────────
 
 let nextIdeaId = 1
-const ideas: BacklogIdea[] = [
+const ideas: Idea[] = [
   ['Записаться на курс по моушн-дизайну', '9', 'Учёба'],
   ['Поменять резину на зимнюю', '6', 'Быт'],
   ['Собрать мудборд для нового лендинга', '3', 'Работа'],
@@ -227,24 +249,24 @@ const members: Record<number, Array<[number, string, string]>> = {
 }
 
 let nextProposalId = 1
-const proposals: TaskProposal[] = []
+const proposals: Proposal[] = []
 
 function addProposal(
   space_id: number, author_id: number, assignee_id: number, title: string, description: string,
   start: Date | null, durMin: number, status: string, note = '',
-): TaskProposal {
-  const p: TaskProposal = {
+): Proposal {
+  const p: Proposal = {
     id: nextProposalId++, space_id, author_id, assignee_id, title, description,
     proposed_start: start?.toISOString(),
     proposed_end: start ? new Date(start.getTime() + durMin * 60 * 1000).toISOString() : undefined,
-    payload: {}, status, assignee_note: note, google_event_id: '',
+    status, assignee_note: note, google_event_id: '',
     created_at: iso((nextProposalId + 1) * 5 * 60 * 60 * 1000), updated_at: iso(60 * 60 * 1000),
   }
   proposals.push(p)
   return p
 }
 
-function acceptIntoCalendar(p: TaskProposal) {
+function acceptIntoCalendar(p: Proposal) {
   if (!p.proposed_start || !p.proposed_end) return
   const id = `demo-${nextEventId++}`
   events.push({
@@ -291,7 +313,7 @@ function overlaps(startIso: string, endIso: string, min: Date, max: Date): boole
 
 function spaceMembers(spaceId: number): SpaceMember[] {
   return (members[spaceId] ?? []).map(([uid, role, share_access]) => ({
-    user_id: uid, display_name: people[uid].display_name, email: people[uid].email, role, share_access,
+    user_id: uid, display_name: people[uid].display_name, email: people[uid].email, avatar_url: stockPhoto(people[uid].avatar), role, share_access,
   }))
 }
 
@@ -299,7 +321,9 @@ function authPayload() {
   return { access_token: 'demo-token', user: { ...user } }
 }
 
-const smartJobs = new Map<string, { readyAt: number; result: Record<string, unknown> }>()
+const smartJobs = new Map<string, { step: number }>()
+/** Вышли из демо — видим страницы гостя, пока не войдём снова. */
+const OUT = 'demo-signed-out'
 
 // ─── Маршруты ──────────────────────────────────────────────────────────────
 
@@ -309,10 +333,15 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
   let m: RegExpMatchArray | null
 
   // Auth / профиль
-  if (path === '/api/auth/refresh' || path === '/api/auth/login' || path === '/api/auth/register') {
+  if (path === '/api/auth/refresh') return sessionStorage.getItem(OUT) ? json({ error: 'unauthorized' }, 401) : json(authPayload())
+  if (path === '/api/auth/login' || path === '/api/auth/register') {
+    sessionStorage.removeItem(OUT)
     return json(authPayload())
   }
-  if (path === '/api/auth/logout') return json({ ok: true })
+  if (path === '/api/auth/logout') {
+    sessionStorage.setItem(OUT, '1')
+    return json({ ok: true })
+  }
   if (path === '/api/auth/me' && method === 'PATCH') {
     Object.assign(user, await readBody(init))
     return json({ user: { ...user } })
@@ -344,9 +373,23 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
       .sort((a, b) => a.start.localeCompare(b.start))
     return json({ linked: true, events: list })
   }
+  if (path === '/api/calendar/parse' || path === '/api/try') {
+    const b = await readBody(init)
+    return json(parseDemo(String(b.text ?? '')))
+  }
+  if (path === '/api/calendar/events' && method === 'POST') {
+    const b = await readBody(init)
+    return json(outcome('quick', (b.tasks as Draft[]).map((t) => place(t))), 201)
+  }
   if ((m = path.match(/^\/api\/calendar\/events\/([^/]+)\/complete$/))) {
     const ev = events.find((e) => e.id === decodeURIComponent(m![1]))
     if (!ev) return json({ error: 'not found' }, 404)
+    if (method === 'DELETE') {
+      if (ev.completed) user.experience_points -= 25
+      ev.completed = false
+      user.level = Math.floor(user.experience_points / 100) + 1
+      return json({ ok: true, already_completed: false, user: { ...user } })
+    }
     const already = ev.completed === true
     if (!already) {
       ev.completed = true
@@ -364,9 +407,12 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
     }
     if (method === 'PATCH') {
       const b = await readBody(init)
-      if (typeof b.start === 'string') events[idx].start = b.start
-      if (typeof b.end === 'string') events[idx].end = b.end
-      return json({ ok: true })
+      const ev = events[idx]
+      if (typeof b.title === 'string') ev.title = b.title
+      if (typeof b.color_id === 'string') ev.color_id = b.color_id
+      if (typeof b.start === 'string' && typeof b.end === 'string') Object.assign(ev, { start: b.start, end: b.end, all_day: false, day: undefined, end_day: undefined })
+      if (typeof b.day === 'string' && typeof b.end_day === 'string') Object.assign(ev, { day: b.day, end_day: b.end_day })
+      return json({ ok: true, event: ev })
     }
   }
   if (path === '/api/calendar/daily-advice') {
@@ -381,47 +427,32 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
     })
   }
   if (path === '/api/calendar/smart-task' && method === 'POST') {
-    const b = await readBody(init)
-    const text = String(b.text ?? '').trim()
-    if (!text) return json({ detail: 'Опишите задачу' }, 400)
-    const dayOff = new Date().getHours() >= 20 ? 1 : 0
-    const h = findFreeHour(dayOff, dayOff ? 10 : Math.max(9, new Date().getHours() + 1))
-    const title = text.length > 70 ? `${text.slice(0, 67)}…` : text
-    const start = at(dayOff, h)
-    const end = at(dayOff, h + 1)
-    events.push({
-      id: `demo-${nextEventId++}`, title: title[0].toUpperCase() + title.slice(1),
-      start: start.toISOString(), end: end.toISOString(), all_day: false, color_id: '3',
-    })
-    const st = user.smart_tasks_today!
-    st.used = Math.min(st.limit, st.used + 1)
-    const p = (n: number) => String(n).padStart(2, '0')
-    const jobId = `job-${Date.now()}`
-    smartJobs.set(jobId, {
-      readyAt: Date.now() + 1800,
-      result: {
-        ok: true,
-        smart_tasks_today: { ...st },
-        tasks: [{
-          title, date: ymd(start), time: `${p(h)}:00`, end_time: `${p(h + 1)}:00`,
-          priority: 'medium', methodology: 'Поставил в первое свободное окно',
-        }],
-      },
-    })
-    return json({ job_id: jobId }, 202)
+    const id = `job-${Date.now()}`
+    smartJobs.set(id, { step: 0 })
+    return json({ job_id: id }, 202)
   }
   if (path === '/api/calendar/smart-task' && method === 'GET') {
     const job = smartJobs.get(q.get('job') ?? '')
-    if (!job) return json({ status: 'error', http_status: 404, detail: 'Задача не найдена' })
-    if (Date.now() < job.readyAt) return json({ status: 'running' })
-    return json({ status: 'done', ...job.result })
+    if (!job) return json({ error: 'not_found', detail: 'Задача не найдена или устарела.' }, 404)
+    const stages = ['reading', 'thinking', 'saving']
+    await new Promise((r) => setTimeout(r, [200, 700, 1700, 500][job.step] ?? 0))
+    if (job.step < stages.length) return json({ status: 'running', stage: stages[job.step++] })
+    const st = user.smart_tasks_today!
+    st.used = Math.min(st.limit, st.used + 3)
+    const date = ymd(at(1, 0))
+    const plan = [
+      place({ title: 'Собрать структуру презентации', date, part: 'morning', duration: 90, high: true }),
+      place({ title: 'Ответить на письма', date, part: 'day', duration: 30 }),
+      place({ title: 'Репетиция выступления', date, part: 'afternoon', duration: 45 }),
+    ]
+    return json({ status: 'done', ...outcome('ai', plan), smart_tasks_today: { ...st } })
   }
 
   // Бэклог
   if (path === '/api/backlog/ideas' && method === 'GET') return json({ ideas })
   if (path === '/api/backlog/ideas' && method === 'POST') {
     const b = await readBody(init)
-    const idea: BacklogIdea = {
+    const idea: Idea = {
       id: `idea-${nextIdeaId++}`, body: String(b.body ?? ''), color_id: String(b.color_id ?? '9'),
       tag: String(b.tag ?? ''), created_at: new Date().toISOString(),
     }
@@ -432,22 +463,10 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
     const idx = ideas.findIndex((i) => i.id === decodeURIComponent(m![1]))
     if (idx < 0) return json({ error: 'Стикер уже удалён' }, 404)
     const b = await readBody(init)
-    const date = new Date(`${String(b.date)}T00:00:00`)
-    const dayOff = Math.round((date.getTime() - startOfDay(0).getTime()) / DAY_MS)
-    const [sh, sm] = typeof b.start_time === 'string'
-      ? b.start_time.split(':').map(Number)
-      : [findFreeHour(dayOff, 10), 0]
-    const start = at(dayOff, sh, sm)
-    const end = typeof b.end_time === 'string'
-      ? at(dayOff, ...(b.end_time.split(':').map(Number) as [number, number]))
-      : new Date(start.getTime() + 60 * 60 * 1000)
-    const id = `demo-${nextEventId++}`
-    events.push({
-      id, title: ideas[idx].body, start: start.toISOString(), end: end.toISOString(),
-      all_day: false, color_id: ideas[idx].color_id,
-    })
+    const idea = ideas[idx]
     ideas.splice(idx, 1)
-    return json({ ok: true, event_id: id })
+    const placed = place({ title: idea.body, date: String(b.date), time: typeof b.start_time === 'string' ? b.start_time : undefined, color_id: idea.color_id })
+    return json(outcome('quick', [placed]), 201)
   }
   if ((m = path.match(/^\/api\/backlog\/ideas\/([^/]+)$/)) && method === 'DELETE') {
     const idx = ideas.findIndex((i) => i.id === decodeURIComponent(m![1]))
@@ -459,7 +478,7 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
   // Отчёт
   if (path === '/api/reports/weekly') {
     const upcoming = events
-      .filter((e) => !e.all_day && !e.is_break && new Date(e.start).getTime() > Date.now())
+      .filter((e) => !e.all_day && !e.is_break && new Date(e.start) >= startOfDay(8 - (new Date().getDay() || 7)))
       .sort((a, b) => a.start.localeCompare(b.start))
       .slice(0, 5)
       .map(({ id, title, start, end, all_day }) => ({ id, title, start, end, all_day }))
@@ -486,7 +505,14 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
   }
 
   // Пространства
-  if (path === '/api/spaces' && method === 'GET') return json({ spaces })
+  if (path === '/api/spaces' && method === 'GET') {
+    const withFaces = spaces.map((sp) => {
+      const inside = (members[sp.id] ?? []).map(([uid]) => uid)
+      const faces = inside.filter((uid) => uid !== ME).slice(0, 4).map((uid) => ({ name: people[uid].display_name, avatar: stockPhoto(people[uid].avatar) }))
+      return { ...sp, members: inside.length, faces }
+    })
+    return json({ spaces: withFaces })
+  }
   if (path === '/api/spaces' && method === 'POST') {
     const b = await readBody(init)
     const sp: Space = {
@@ -500,18 +526,17 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
     return json({ space: sp })
   }
   if (path === '/api/spaces/join') return json({ space: spaces[0] })
+  if (path.startsWith('/api/space-invites/')) {
+    return json({ space_id: 1, space_name: spaces[0].name, space_type: 'work', inviter: 'Анна Смирнова', role: 'member', share_access: 'partial', already_member: false })
+  }
   if (path === '/api/spaces/pending-for-me') {
-    const rows = spaces
-      .map((sp) => {
-        const mine = proposals
-          .filter((p) => p.space_id === sp.id && p.assignee_id === ME && p.status === 'pending')
-          .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        return mine.length
-          ? { space_id: sp.id, space_name: sp.name, pending_count: mine.length, latest_title: mine[0].title, latest_created: mine[0].created_at }
-          : null
-      })
-      .filter((r) => r !== null)
-    return json({ total: rows.reduce((n, r) => n + r.pending_count, 0), spaces: rows })
+    const waiting = proposals
+      .filter((p) => p.assignee_id === ME && p.status === 'pending' && spaces.some((x) => x.id === p.space_id))
+      .map((p) => ({
+        ...p, space_name: spaces.find((x) => x.id === p.space_id)!.name,
+        author_name: people[p.author_id].display_name, author_avatar: stockPhoto(people[p.author_id].avatar),
+      }))
+    return json({ total: waiting.length, proposals: waiting })
   }
   if (path === '/api/spaces/calendar-overlays') {
     const min = new Date(q.get('time_min') ?? 0)
@@ -539,8 +564,14 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
       return json({ ok: true })
     }
     if (sub === '/members') return json({ members: spaceMembers(sid) })
+    if ((m = sub.match(/^\/members\/(\d+)$/)) && method === 'DELETE') {
+      const uid = Number(m[1])
+      members[sid] = members[sid].filter(([id]) => id !== uid)
+      if (uid === ME) spaces.splice(spaces.indexOf(space), 1)
+      return json({ ok: true })
+    }
     if (sub === '/invites') {
-      return json({ token: `demo-invite-${sid}-${Date.now().toString(36)}`, expires_at: new Date(Date.now() + 7 * DAY_MS).toISOString() })
+      return json({ token: `demo${sid}${Date.now().toString(16)}`.padEnd(64, '0'), expires_at: new Date(Date.now() + 7 * DAY_MS).toISOString() })
     }
     if (sub === '/proposals' && method === 'GET') {
       return json({ proposals: proposals.filter((p) => p.space_id === sid).sort((a, b) => b.created_at.localeCompare(a.created_at)) })
@@ -562,7 +593,7 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
       p.assignee_note = String(b.assignee_note ?? '')
       p.updated_at = new Date().toISOString()
       if (p.status === 'accepted') acceptIntoCalendar(p)
-      return json({ ok: true, status: p.status, proposal: p, google_event_id: p.google_event_id })
+      return json({ ok: true, status: p.status, proposal: p, google_event_id: p.google_event_id, event: events.find((e) => e.id === p.google_event_id) })
     }
   }
 
@@ -589,7 +620,7 @@ export function installDemoApi() {
   badge.textContent = 'Демо · данные вымышлены'
   badge.setAttribute(
     'style',
-    'position:fixed;left:12px;bottom:12px;z-index:9999;padding:6px 12px;border-radius:999px;' +
+    'position:fixed;left:12px;top:12px;z-index:9999;display:none;padding:6px 12px;border-radius:999px;' +
       'font:500 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(20,20,30,.72);' +
       'backdrop-filter:blur(6px);pointer-events:none;',
   )

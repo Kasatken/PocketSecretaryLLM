@@ -12,3 +12,6 @@ deploy/pocketsecret.env
 .claude/
 .vscode/
 backups/
+
+# Кэш Vite
+.vite/

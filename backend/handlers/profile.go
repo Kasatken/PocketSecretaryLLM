@@ -19,11 +19,11 @@ import (
 const avatarPublicPrefix = "/api/static/avatars/"
 
 type patchProfileBody struct {
-	DisplayName          *string `json:"display_name"`
-	Bio                  *string `json:"bio"`
-	PersonalizationNote  *string `json:"personalization_note"`
-	Chronotype           *string `json:"chronotype"`
-	Timezone             *string `json:"timezone"`
+	DisplayName         *string `json:"display_name"`
+	Bio                 *string `json:"bio"`
+	PersonalizationNote *string `json:"personalization_note"`
+	Chronotype          *string `json:"chronotype"`
+	Timezone            *string `json:"timezone"`
 }
 
 type redeemPromoBody struct {

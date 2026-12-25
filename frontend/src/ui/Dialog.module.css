@@ -1,0 +1,108 @@
+.dialog {
+  position: fixed;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--lift-2);
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    transform var(--t-quick) var(--quick),
+    opacity var(--t-fade) ease-out;
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease-out;
+}
+
+.dialog[data-state='open'],
+.dialog[data-state='open']::backdrop {
+  opacity: 1;
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: inherit;
+}
+
+/* По центру: отдельная задача, экран под ней притушен */
+.center {
+  inset: 0;
+  margin: auto;
+  width: min(30rem, calc(100vw - 2rem));
+  height: fit-content;
+  max-height: min(44rem, calc(100dvh - 3rem));
+  border-radius: var(--r-l);
+  transform: translateY(12px) scale(0.98);
+}
+
+.center[data-state='open'] {
+  transform: none;
+}
+
+/* Рядом с предметом: растёт из того, на что нажали */
+.popover {
+  width: 21rem;
+  max-height: min(34rem, calc(100dvh - 2rem));
+  border-radius: var(--r-l);
+  transform: scale(0.94);
+}
+
+.popover[data-state='open'] {
+  transform: none;
+}
+
+.popover::backdrop {
+  background: transparent;
+}
+
+/* Телефон: любое окно — лист снизу, его можно смахнуть */
+.sheet {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-height: calc(100dvh - 3rem);
+  padding-bottom: var(--safe-b);
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  opacity: 1;
+  transform: translateY(100%);
+  transition: transform var(--t-quick) var(--quick);
+}
+
+.sheet[data-state='open'] {
+  transform: none;
+}
+
+.sheet[data-dragging] {
+  transition: none;
+}
+
+.grip {
+  display: none;
+}
+
+.sheet .grip {
+  display: grid;
+  place-items: center;
+  height: 1.5rem;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet .grip::before {
+  content: '';
+  width: 2.25rem;
+  height: 0.25rem;
+  border-radius: 99px;
+  background: var(--line);
+}

@@ -25,25 +25,39 @@ func NewCalendarCompletionRepository(db *sql.DB) *CalendarCompletionRepository {
 	return &CalendarCompletionRepository{db: db}
 }
 
-func (r *CalendarCompletionRepository) BeginTx(ctx context.Context) (*sql.Tx, error) {
-	return r.db.BeginTx(ctx, nil)
-}
+// SetCompleted ставит или снимает отметку и в той же транзакции начисляет или возвращает опыт.
+// changed == false — отметка уже была в нужном состоянии, опыт не изменился.
+func (r *CalendarCompletionRepository) SetCompleted(ctx context.Context, userID int64, googleEventID string, done bool, xp int64) (changed bool, err error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
 
-// TryInsertCompletion inserts a completion row; returns true if a new row was inserted.
-func (r *CalendarCompletionRepository) TryInsertCompletion(ctx context.Context, tx *sql.Tx, userID int64, googleEventID string) (bool, error) {
-	res, err := tx.ExecContext(ctx, `
-		INSERT INTO calendar_event_completions (user_id, google_event_id)
-		VALUES ($1, $2)
-		ON CONFLICT (user_id, google_event_id) DO NOTHING
-	`, userID, googleEventID)
+	query := `INSERT INTO calendar_event_completions (user_id, google_event_id) VALUES ($1, $2)
+		ON CONFLICT (user_id, google_event_id) DO NOTHING`
+	if !done {
+		query, xp = `DELETE FROM calendar_event_completions WHERE user_id = $1 AND google_event_id = $2`, -xp
+	}
+	res, err := tx.ExecContext(ctx, query, userID, googleEventID)
 	if err != nil {
 		return false, err
 	}
 	n, err := res.RowsAffected()
-	if err != nil {
+	if err != nil || n == 0 {
 		return false, err
 	}
-	return n > 0, nil
+	// Уровень — это опыт/100 + 1; ниже нуля опыт не опускается.
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE users SET
+			experience_points = GREATEST(experience_points + $2, 0),
+			level = GREATEST(experience_points + $2, 0) / 100 + 1,
+			updated_at = NOW()
+		WHERE id = $1
+	`, userID, xp); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 // CompletedEventIDs returns the subset of googleEventIDs that are marked completed for this user.

@@ -12,36 +12,27 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"golang.org/x/oauth2"
-
-	"pocketsecret/config"
+	"pocketsecret/assistant"
 	"pocketsecret/middleware"
 	"pocketsecret/repository"
 )
 
 var backlogIdeaUUIDRe = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
-var backlogTimeHMRe = regexp.MustCompile(`^([01]\d|2[0-3]):([0-5]\d)$`)
-
 var allowedBacklogColorIDs = map[string]struct{}{
 	"1": {}, "2": {}, "3": {}, "4": {}, "5": {}, "6": {},
 	"7": {}, "8": {}, "9": {}, "10": {}, "11": {},
 }
 
+// BacklogIdeasHandler — идеи без даты и их перенос в календарь.
 type BacklogIdeasHandler struct {
-	cfg     config.Config
-	google  *repository.GoogleCalendarRepository
+	tasks   *TasksHandler
 	backlog *repository.BacklogIdeaRepository
 }
 
-func NewBacklogIdeasHandler(cfg config.Config, google *repository.GoogleCalendarRepository, backlog *repository.BacklogIdeaRepository) *BacklogIdeasHandler {
-	return &BacklogIdeasHandler{cfg: cfg, google: google, backlog: backlog}
-}
-
-func (h *BacklogIdeasHandler) googleConfigured() bool {
-	return strings.TrimSpace(h.cfg.GoogleClientID) != "" &&
-		strings.TrimSpace(h.cfg.GoogleClientSecret) != "" &&
-		strings.TrimSpace(h.cfg.GoogleRedirectURI) != ""
+// NewBacklogIdeasHandler собирает обработчик. Дела создаёт через tasks — так же, как быстрый ввод.
+func NewBacklogIdeasHandler(tasks *TasksHandler, backlog *repository.BacklogIdeaRepository) *BacklogIdeasHandler {
+	return &BacklogIdeasHandler{tasks: tasks, backlog: backlog}
 }
 
 func backlogIdeaToJSON(row *repository.BacklogIdea) map[string]interface{} {
@@ -89,9 +80,10 @@ type createBacklogPayload struct {
 }
 
 type scheduleBacklogPayload struct {
-	Date      string `json:"date"`
-	StartTime string `json:"start_time"`
-	EndTime   string `json:"end_time"`
+	Date      string `json:"date"`       // YYYY-MM-DD; пусто — ближайший день с окном
+	StartTime string `json:"start_time"` // HH:MM; пусто — подобрать свободное время
+	Duration  int    `json:"duration"`   // минуты; 0 — прикинуть по названию
+	TZ        string `json:"tz"`
 }
 
 // ListIdeas GET /api/backlog/ideas
@@ -205,113 +197,66 @@ func (h *BacklogIdeasHandler) DeleteIdea(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// ScheduleIdea POST /api/backlog/ideas/{id}/schedule
+// ScheduleIdea POST /api/backlog/ideas/{id}/schedule — превращает стикер в событие.
+// ИИ не нужен: если время не названо, планировщик сам находит свободное.
 func (h *BacklogIdeasHandler) ScheduleIdea(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	userID, ok := middleware.UserIDFromContext(r.Context())
+	userID, ok := currentUser(w, r)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
-	if id == "" || !backlogIdeaUUIDRe.MatchString(id) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"})
+	if !backlogIdeaUUIDRe.MatchString(id) {
+		writeError(w, http.StatusBadRequest, "bad_id", "Неизвестный стикер.")
 		return
 	}
 	var payload scheduleBacklogPayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+	if !decode(w, r, &payload) {
 		return
 	}
-	dateISO := strings.TrimSpace(payload.Date)
-	if _, err := time.Parse("2006-01-02", dateISO); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid date"})
-		return
-	}
-
-	startHM := strings.TrimSpace(payload.StartTime)
-	endHM := strings.TrimSpace(payload.EndTime)
-	if startHM != "" && !backlogTimeHMRe.MatchString(startHM) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid start_time"})
-		return
-	}
-	if endHM != "" && startHM == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "end_time requires start_time"})
-		return
-	}
-
-	if !h.googleConfigured() {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Google Календарь не настроен на сервере"})
-		return
-	}
-
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 
 	idea, err := h.backlog.GetOwned(ctx, userID, id)
 	if err != nil {
-		log.Printf("backlog get: %v", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to load idea"})
+		fail(w, "backlog get", err)
 		return
 	}
 	if idea == nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		writeError(w, http.StatusNotFound, "not_found", "Стикера уже нет — возможно, он запланирован в другой вкладке.")
 		return
 	}
-
-	refresh, err := h.google.RefreshTokenByUserID(ctx, userID)
+	person, _, err := h.tasks.person(ctx, userID, payload.TZ)
 	if err != nil {
-		log.Printf("calendar refresh token: %v", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to load calendar link"})
+		fail(w, "backlog schedule", err)
 		return
 	}
-	if refresh == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Сначала подключите Google Календарь в профиле"})
+	entry, wrong := taskDTO{
+		Title: clip(strings.TrimSpace(idea.Body), assistant.MaxTitleRunes), Date: strings.TrimSpace(payload.Date),
+		Time: strings.TrimSpace(payload.StartTime), Duration: payload.Duration, ColorID: idea.ColorID,
+	}.entry(person.Location)
+	if wrong != "" {
+		writeError(w, http.StatusBadRequest, "bad_task", wrong)
 		return
 	}
-
-	oauthCfg := newGoogleOAuthConfig(h.cfg)
-	ts := oauthCfg.TokenSource(ctx, &oauth2.Token{RefreshToken: refresh})
-	httpClient := oauth2.NewClient(ctx, ts)
-
-	desc := ""
-	if strings.TrimSpace(idea.Tag) != "" {
-		desc = "Тег: " + strings.TrimSpace(idea.Tag)
+	var note []string
+	if full := strings.TrimSpace(idea.Body); utf8.RuneCountInString(full) > assistant.MaxTitleRunes {
+		note = append(note, full) // в название столько не влезает, а стикера больше не будет
 	}
-
-	var eventID string
-	var calErr error
-	if startHM != "" {
-		eventID, calErr = createGoogleCalendarTimedEvent(ctx, httpClient, idea.Body, dateISO, startHM, endHM, idea.ColorID, desc, defaultBacklogEventTZ)
-	} else {
-		eventID, calErr = createGoogleCalendarAllDayEvent(ctx, httpClient, idea.Body, dateISO, idea.ColorID, desc)
+	if tag := strings.TrimSpace(idea.Tag); tag != "" {
+		note = append(note, "Тег: "+tag)
 	}
-	if calErr != nil {
-		log.Printf("backlog schedule gcal: %v", calErr)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Не удалось создать событие в календаре"})
-		return
-	}
-
-	okDel, err := h.backlog.Delete(ctx, userID, id)
+	entry.Note = strings.Join(note, "\n\n")
+	entry.Key = "idea:" + id // второе нажатие или повтор после обрыва связи не создадут дубль
+	out, err := h.tasks.assistant.Add(ctx, person, []assistant.Entry{entry})
 	if err != nil {
-		log.Printf("backlog schedule delete after gcal: %v", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Событие создано, но не удалось убрать стикер — обновите страницу"})
+		fail(w, "backlog schedule", err)
 		return
 	}
-	if !okDel {
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"ok":       true,
-			"event_id": eventID,
-			"warning":  "event created but sticker row missing",
-		})
-		return
+	resp := outcomeJSON(out, nil)
+	// Событие уже в календаре. Если стикер не удалился, повтор создал бы второе — поэтому не ошибка, а предупреждение.
+	if _, err := h.backlog.Delete(ctx, userID, id); err != nil {
+		log.Printf("backlog delete after schedule: %v", err)
+		resp["warning"] = "Дело в календаре, но стикер не убрался. Удалите его вручную."
 	}
-
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"ok":       true,
-		"event_id": eventID,
-	})
+	writeJSON(w, http.StatusCreated, resp)
 }

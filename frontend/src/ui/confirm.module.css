@@ -1,0 +1,36 @@
+.ask {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.375rem;
+}
+
+.ask h2 {
+  font-size: var(--fs-title);
+}
+
+.ask p {
+  color: var(--ink-2);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.yes {
+  background: var(--alert);
+  color: var(--paper);
+}
+
+.yes:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--alert), var(--ink) 14%);
+}
+
+@media (max-width: 640px) {
+  .actions > * {
+    flex: 1;
+    min-height: 2.875rem;
+  }
+}

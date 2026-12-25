@@ -29,22 +29,28 @@ func NewTokenManager(accessSecret, refreshSecret string, accessTTL, refreshTTL t
 }
 
 func (m *TokenManager) IssueAccessToken(userID int64) (string, time.Time, error) {
-	return m.issue(userID, m.accessTTL, m.accessSecret, "access")
+	return m.issue(userID, m.accessTTL, m.accessSecret, subjectAccess)
 }
 
 func (m *TokenManager) IssueRefreshToken(userID int64) (string, time.Time, error) {
-	return m.issue(userID, m.refreshTTL, m.refreshSecret, "refresh")
+	return m.issue(userID, m.refreshTTL, m.refreshSecret, subjectRefresh)
 }
 
 func (m *TokenManager) ParseAccessToken(token string) (*Claims, error) {
-	return m.parse(token, m.accessSecret)
+	return m.parse(token, m.accessSecret, subjectAccess)
 }
 
 func (m *TokenManager) ParseRefreshToken(token string) (*Claims, error) {
-	return m.parse(token, m.refreshSecret)
+	return m.parse(token, m.refreshSecret, subjectRefresh)
 }
 
-const subjectGoogleOAuthState = "google_oauth_state"
+// Назначение токена. Проверяется при разборе: state из OAuth подписан тем же ключом, что и refresh,
+// и без этой проверки его можно было бы подставить вместо сессии.
+const (
+	subjectAccess           = "access"
+	subjectRefresh          = "refresh"
+	subjectGoogleOAuthState = "google_oauth_state"
+)
 
 // IssueGoogleOAuthState короткоживущий JWT для параметра state в OAuth (привязка аккаунта).
 func (m *TokenManager) IssueGoogleOAuthState(userID int64) (string, error) {
@@ -62,14 +68,7 @@ func (m *TokenManager) IssueGoogleOAuthState(userID int64) (string, error) {
 }
 
 func (m *TokenManager) ParseGoogleOAuthState(token string) (*Claims, error) {
-	claims, err := m.parse(token, m.refreshSecret)
-	if err != nil {
-		return nil, err
-	}
-	if claims.Subject != subjectGoogleOAuthState {
-		return nil, errors.New("invalid oauth state")
-	}
-	return claims, nil
+	return m.parse(token, m.refreshSecret, subjectGoogleOAuthState)
 }
 
 func (m *TokenManager) issue(userID int64, ttl time.Duration, secret []byte, tokenType string) (string, time.Time, error) {
@@ -90,7 +89,7 @@ func (m *TokenManager) issue(userID int64, ttl time.Duration, secret []byte, tok
 	return signed, expiresAt, nil
 }
 
-func (m *TokenManager) parse(token string, secret []byte) (*Claims, error) {
+func (m *TokenManager) parse(token string, secret []byte, subject string) (*Claims, error) {
 	parsed, err := jwt.ParseWithClaims(token, &Claims{}, func(t *jwt.Token) (interface{}, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
@@ -103,6 +102,9 @@ func (m *TokenManager) parse(token string, secret []byte) (*Claims, error) {
 	claims, ok := parsed.Claims.(*Claims)
 	if !ok || !parsed.Valid {
 		return nil, errors.New("invalid token")
+	}
+	if claims.Subject != subject {
+		return nil, errors.New("token is issued for another purpose")
 	}
 	return claims, nil
 }

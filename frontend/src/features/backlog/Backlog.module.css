@@ -1,0 +1,177 @@
+.backlog h2 {
+  font-size: var(--fs-title);
+}
+
+.add {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0.25rem 0;
+  color: var(--ink-3);
+}
+
+/* Подсказка видна, только пока пишут */
+.tip {
+  position: absolute;
+  top: 100%;
+  left: 1.75rem;
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  margin-left: -0.5rem;
+  border-radius: var(--r-s);
+  background: var(--ground);
+  color: var(--ink-3);
+  font-size: var(--fs-tiny);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fade) ease-out;
+}
+
+.add:focus-within .tip {
+  opacity: 1;
+}
+
+.add input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  background: none;
+  color: var(--ink);
+}
+
+.add input:focus-visible {
+  outline: none;
+  border-bottom: 1px dashed var(--leaf);
+}
+
+.add input::placeholder {
+  color: var(--ink-3);
+}
+
+.list {
+  display: grid;
+}
+
+.idea {
+  --row: color-mix(in oklab, var(--ground), var(--ink) 5%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-left: 0.875rem;
+  margin-inline: -0.375rem;
+  border-radius: var(--r-m);
+  transition: background-color var(--t-fade) ease-out;
+}
+
+.idea::before {
+  content: '';
+  position: absolute;
+  left: 0.375rem;
+  top: 0.875rem;
+  bottom: 0.875rem;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--tone);
+}
+
+.idea:hover,
+.idea:focus-within {
+  background: var(--row);
+}
+
+.idea[draggable='true'] {
+  cursor: grab;
+}
+
+.idea[draggable='true']:active {
+  cursor: grabbing;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.5rem 0.5rem 0.25rem;
+  line-height: 1.35;
+}
+
+.tag {
+  margin-left: 0.5rem;
+  color: var(--ink-3);
+  font-size: var(--fs-tiny);
+}
+
+.acts {
+  display: flex;
+}
+
+/* С мышью кнопки появляются поверх конца строки: тексту достаётся вся ширина */
+@media (hover: hover) {
+  .acts {
+    position: absolute;
+    inset: 0 0 0 auto;
+    align-items: center;
+    padding-left: 1.75rem;
+    border-radius: var(--r-m);
+    background: linear-gradient(90deg, transparent, var(--row) 1.5rem);
+    opacity: 0;
+  }
+
+  .idea:hover .acts,
+  .acts:focus-within {
+    opacity: 1;
+  }
+}
+
+.more {
+  margin-left: -0.5rem;
+}
+
+.empty {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.when {
+  display: grid;
+  gap: 0.375rem;
+  padding: 1.125rem;
+}
+
+.when h2 {
+  font-size: var(--fs-title);
+}
+
+.when p {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.days {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.other {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  border-radius: var(--r-m);
+  background: var(--paper-3);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.other input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

@@ -1,11 +1,11 @@
 /** Значения `chronotype` в API и подписи для UI. */
 export const CHRONOTYPE_OPTIONS = [
-  { value: '', label: 'Не указывать' },
-  { value: 'morning', label: 'Утро (до ~12)' },
-  { value: 'midday', label: 'День (12–17)' },
-  { value: 'evening', label: 'Вечер (17–22)' },
-  { value: 'night', label: 'Ночь (после 22)' },
-  { value: 'balanced', label: 'Равномерно по дню' },
+  { value: '', label: 'По-разному' },
+  { value: 'morning', label: 'Утром, до 12' },
+  { value: 'midday', label: 'Днём, с 12 до 17' },
+  { value: 'evening', label: 'Вечером, с 17 до 22' },
+  { value: 'night', label: 'Ночью, после 22' },
+  { value: 'balanced', label: 'Одинаково весь день' },
 ] as const
 
 export function chronotypeLabel(value: string | undefined | null): string {

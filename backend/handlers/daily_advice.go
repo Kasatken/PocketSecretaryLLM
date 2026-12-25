@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -13,15 +14,18 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"golang.org/x/oauth2"
-
+	"pocketsecret/assistant"
 	"pocketsecret/config"
-	"pocketsecret/middleware"
+	"pocketsecret/gcal"
+	"pocketsecret/llm"
 	"pocketsecret/models"
 	"pocketsecret/repository"
 )
 
 const dailyAdviceHorizonDays = 6
+
+// adviceMinAge — не пересоздаём совет чаще: иначе каждое добавленное дело стоило бы отдельного запроса к ИИ.
+const adviceMinAge = 45 * time.Minute
 
 const dailyAdviceSystem = `Ты — лаконичный и внимательный коуч по продуктивности для русскообразного пользователя приложения-календаря.
 
@@ -46,7 +50,8 @@ type adviceRefreshBucket struct {
 // DailyAdviceHandler — GET /api/calendar/daily-advice
 type DailyAdviceHandler struct {
 	cfg    config.Config
-	google *repository.GoogleCalendarRepository
+	access *CalendarAccess
+	model  *llm.Client
 	users  *repository.UserRepository
 	cache  *repository.DailyAdviceRepository
 
@@ -54,10 +59,11 @@ type DailyAdviceHandler struct {
 	refreshMap map[int64]adviceRefreshBucket
 }
 
-func NewDailyAdviceHandler(cfg config.Config, google *repository.GoogleCalendarRepository, users *repository.UserRepository, cache *repository.DailyAdviceRepository) *DailyAdviceHandler {
+func NewDailyAdviceHandler(cfg config.Config, access *CalendarAccess, model *llm.Client, users *repository.UserRepository, cache *repository.DailyAdviceRepository) *DailyAdviceHandler {
 	h := &DailyAdviceHandler{
 		cfg:        cfg,
-		google:     google,
+		access:     access,
+		model:      model,
 		users:      users,
 		cache:      cache,
 		refreshMap: make(map[int64]adviceRefreshBucket),
@@ -119,22 +125,10 @@ func (h *DailyAdviceHandler) allowRefresh(userID int64, hourLimit int) (ok bool,
 	return true, len(b.timestamps)
 }
 
-func (h *DailyAdviceHandler) googleConfigured() bool {
-	return strings.TrimSpace(h.cfg.GoogleClientID) != "" &&
-		strings.TrimSpace(h.cfg.GoogleClientSecret) != "" &&
-		strings.TrimSpace(h.cfg.GoogleRedirectURI) != ""
-}
-
 // ServeHTTP handles GET /api/calendar/daily-advice?refresh=1
 func (h *DailyAdviceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	userID, ok := middleware.UserIDFromContext(r.Context())
+	userID, ok := currentUser(w, r)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -175,14 +169,6 @@ func (h *DailyAdviceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if !h.googleConfigured() {
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"linked": false,
-			"advice": nil,
-		})
-		return
-	}
-
 	loc, tzName := userLocation(adviceUser)
 	now := time.Now().In(loc)
 	dayStr := now.Format("2006-01-02")
@@ -191,49 +177,27 @@ func (h *DailyAdviceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 120*time.Second)
 	defer cancel()
 
-	refreshTok, err := h.google.RefreshTokenByUserID(ctx, userID)
-	if err != nil {
-		log.Printf("daily-advice refresh token: %v", err)
-		http.Error(w, "failed to load calendar link", http.StatusInternalServerError)
+	acc, err := h.access.account(ctx, userID)
+	switch err {
+	case nil:
+	case errGoogleOff, errGoogleNotLinked:
+		writeJSON(w, http.StatusOK, map[string]interface{}{"linked": false, "advice": nil})
+		return
+	default:
+		fail(w, "daily-advice account", err)
 		return
 	}
-	if refreshTok == "" {
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"linked": false,
-			"advice": nil,
-		})
-		return
-	}
-
-	apiKey := strings.TrimSpace(h.cfg.OpenRouterAPIKey)
-	if apiKey == "" {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"detail": "Не задан OPENROUTER_API_KEY на сервере",
-		})
-		return
-	}
-
-	oauthCfg := newGoogleOAuthConfig(h.cfg)
-	ts := oauthCfg.TokenSource(ctx, &oauth2.Token{RefreshToken: refreshTok})
-	httpClient := oauth2.NewClient(ctx, ts)
 
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
-	endDay := start.AddDate(0, 0, dailyAdviceHorizonDays)
-	end := time.Date(endDay.Year(), endDay.Month(), endDay.Day(), 23, 59, 59, 999_999_999, loc)
-
-	raw, err := fetchGoogleCalendarEventsWithRetry(ctx, httpClient, start, end)
+	events, err := h.access.List(ctx, acc, start, start.AddDate(0, 0, dailyAdviceHorizonDays+1))
 	if err != nil {
-		log.Printf("daily-advice google list: %v", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"detail": "Не удалось загрузить события календаря"})
-		return
-	}
-
-	events := make([]map[string]interface{}, 0, len(raw.Items))
-	for i := range raw.Items {
-		out, ok := mapGcalEvent(&raw.Items[i])
-		if ok {
-			events = append(events, out)
+		problem := assistant.CalendarProblem(err)
+		if problem.Code == "google_access" {
+			writeJSON(w, http.StatusOK, map[string]interface{}{"linked": false, "access_lost": true, "advice": nil})
+			return
 		}
+		fail(w, "daily-advice events", problem)
+		return
 	}
 	// Сигнатура по всем событиям окна: новое или изменённое дело в любой из дней (в т.ч. только сегодня) инвалидирует кэш.
 	sig := eventsSignature(events)
@@ -259,25 +223,22 @@ func (h *DailyAdviceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			coachCtx.WriteString(p)
 		}
 		if c := strings.TrimSpace(u.Chronotype); c != "" {
-			if line := ChronotypePlannerRu(c); line != "" {
+			if line := assistant.Chronotype(c); line != "" {
 				coachCtx.WriteString("\nБиоритмы: ")
 				coachCtx.WriteString(line)
 			}
 		}
 	}
 
-	if !refresh && h.cache != nil {
-		if cached, cachedSig, hit, e := h.cache.Get(ctx, userID, dayStr); e == nil && hit && cachedSig == sig && strings.TrimSpace(cached) != "" {
-			writeJSON(w, http.StatusOK, map[string]interface{}{
-				"linked":       true,
-				"advice":       strings.TrimSpace(cached),
-				"cached":       true,
-				"events_count": len(events),
-			})
-			return
-		} else if e != nil {
-			log.Printf("daily-advice cache read: %v", e)
-		}
+	cached, err := h.cache.Get(ctx, userID, dayStr)
+	if err != nil {
+		log.Printf("daily-advice cache read: %v", err)
+	}
+	if cached != nil && !refresh && (cached.EventsSig == sig || time.Since(cached.UpdatedAt) < adviceMinAge) {
+		writeJSON(w, http.StatusOK, map[string]interface{}{
+			"linked": true, "advice": strings.TrimSpace(cached.Text), "cached": true, "events_count": len(events),
+		})
+		return
 	}
 
 	model := strings.TrimSpace(h.cfg.OpenRouterModelAdvice)
@@ -300,34 +261,27 @@ func (h *DailyAdviceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		scheduleText,
 	)
 
-	content, err := OpenRouterChatWithRetry(ctx, h.cfg, apiKey, model, maxTok, 0.45, dailyAdviceSystem, userMsg, 3)
-	if err != nil {
-		log.Printf("daily-advice openrouter: %v", err)
-		// Показать последний сохранённый совет за сегодня, если генерация не удалась (лучше, чем пустой экран).
-		fbCtx, fbCancel := context.WithTimeout(context.Background(), 5*time.Second)
-		if h.cache != nil {
-			if cached, _, hit, e := h.cache.Get(fbCtx, userID, dayStr); e == nil && hit {
-				if s := strings.TrimSpace(cached); s != "" {
-					fbCancel()
-					writeJSON(w, http.StatusOK, map[string]interface{}{
-						"linked":        true,
-						"advice":        s,
-						"cached":        true,
-						"stale":         true,
-						"events_count":  len(events),
-						"retry_suggest": "Можно обновить позже — показан сохранённый совет.",
-					})
-					return
-				}
-			}
+	content, err := h.model.Chat(ctx, llm.Request{
+		Model: model, System: dailyAdviceSystem, User: userMsg, MaxTokens: maxTok, Temperature: 0.45, Attempts: 3,
+	})
+	if errors.Is(err, llm.ErrCut) {
+		content, err = llm.WholeSentences(content), nil
+	}
+	if err != nil || content == "" {
+		log.Printf("daily-advice model: %v", err)
+		if cached != nil { // вчерашний ответ ИИ лучше пустого места
+			writeJSON(w, http.StatusOK, map[string]interface{}{
+				"linked": true, "advice": strings.TrimSpace(cached.Text), "cached": true, "stale": true,
+				"events_count": len(events), "retry_suggest": "ИИ сейчас не отвечает — это предыдущий совет.",
+			})
+			return
 		}
-		fbCancel()
-		writeJSON(w, http.StatusBadGateway, map[string]string{"detail": err.Error()})
+		writeError(w, http.StatusBadGateway, "ai_failed", "Совет пока не получился: ИИ не ответил. Обновите чуть позже.")
 		return
 	}
 	advice := clampAdviceText(strings.TrimSpace(content))
 
-	if h.cache != nil && advice != "" {
+	if advice != "" {
 		if err := h.cache.Upsert(ctx, userID, dayStr, advice, sig); err != nil {
 			log.Printf("daily-advice cache write: %v", err)
 		}
@@ -341,112 +295,51 @@ func (h *DailyAdviceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func eventsSignature(events []map[string]interface{}) string {
+func eventsSignature(events []gcal.Event) string {
 	lines := make([]string, 0, len(events))
 	for _, e := range events {
-		id, _ := e["id"].(string)
-		st, _ := e["start"].(string)
-		en, _ := e["end"].(string)
-		title, _ := e["title"].(string)
-		lines = append(lines, id+"\t"+st+"\t"+en+"\t"+title)
+		lines = append(lines, e.ID+"\t"+e.Start.Format(time.RFC3339)+"\t"+e.End.Format(time.RFC3339)+"\t"+e.Title)
 	}
 	sort.Strings(lines)
 	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
 	return hex.EncodeToString(sum[:])
 }
 
-type schedLine struct {
-	start time.Time
-	day   string
-	slot  string
-	title string
-}
-
-func formatScheduleForAdvice(events []map[string]interface{}, loc *time.Location) string {
+// formatScheduleForAdvice — расписание по дням для модели.
+func formatScheduleForAdvice(events []gcal.Event, loc *time.Location) string {
 	if len(events) == 0 {
 		return "(В календаре нет событий на эти дни.)\n"
 	}
-	lines := make([]schedLine, 0, len(events))
+	type line struct{ day, slot, title string }
+	lines := make([]line, 0, len(events))
 	for _, e := range events {
-		st, _ := e["start"].(string)
-		en, _ := e["end"].(string)
-		title, _ := e["title"].(string)
-		ad, _ := e["all_day"].(bool)
-		t0, err := time.Parse(time.RFC3339, st)
-		if err != nil {
+		if e.AllDay {
+			lines = append(lines, line{day: e.Day, title: "весь день — " + e.Title})
 			continue
 		}
-		t0 = t0.In(loc)
-		var slot string
-		if ad {
-			slot = "весь день"
-		} else {
-			t1, err1 := time.Parse(time.RFC3339, en)
-			if err1 != nil {
-				slot = t0.Format("15:04") + "–…"
-			} else {
-				t1 = t1.In(loc)
-				slot = t0.Format("15:04") + "–" + t1.Format("15:04")
-			}
-		}
-		lines = append(lines, schedLine{
-			start: t0,
-			day:   t0.Format("2006-01-02"),
-			slot:  slot,
-			title: strings.TrimSpace(title),
-		})
+		start, end := e.Start.In(loc), e.End.In(loc)
+		lines = append(lines, line{day: start.Format(time.DateOnly), slot: start.Format("15:04"),
+			title: start.Format("15:04") + "–" + end.Format("15:04") + " — " + e.Title})
 	}
-	if len(lines) == 0 {
-		return "(Не удалось разобрать события.)\n"
-	}
-	sort.Slice(lines, func(i, j int) bool {
-		if lines[i].start.Equal(lines[j].start) {
-			return lines[i].title < lines[j].title
+	sort.SliceStable(lines, func(i, j int) bool {
+		if lines[i].day != lines[j].day {
+			return lines[i].day < lines[j].day
 		}
-		return lines[i].start.Before(lines[j].start)
+		return lines[i].slot < lines[j].slot
 	})
 	var b strings.Builder
-	curDay := ""
+	day := ""
 	for _, ln := range lines {
-		if ln.day != curDay {
-			if curDay != "" {
+		if ln.day != day {
+			if day != "" {
 				b.WriteString("\n")
 			}
-			curDay = ln.day
-			b.WriteString(ln.day)
-			b.WriteString(":\n")
+			day = ln.day
+			b.WriteString(day + ":\n")
 		}
-		b.WriteString("  • ")
-		b.WriteString(ln.slot)
-		b.WriteString(" — ")
-		b.WriteString(ln.title)
-		b.WriteString("\n")
+		b.WriteString("  • " + ln.title + "\n")
 	}
 	return b.String()
-}
-
-func fetchGoogleCalendarEventsWithRetry(ctx context.Context, httpClient *http.Client, timeMin, timeMax time.Time) (*gcalEventsResponse, error) {
-	var last error
-	for attempt := 0; attempt < 3; attempt++ {
-		if attempt > 0 {
-			backoff := time.Duration(350+150*attempt) * time.Millisecond
-			t := time.NewTimer(backoff)
-			select {
-			case <-ctx.Done():
-				t.Stop()
-				return nil, ctx.Err()
-			case <-t.C:
-				t.Stop()
-			}
-		}
-		raw, err := fetchGoogleCalendarEvents(ctx, httpClient, timeMin, timeMax)
-		if err == nil {
-			return raw, nil
-		}
-		last = err
-		log.Printf("daily-advice google list retry %d/3: %v", attempt+1, err)
-	}
-	return nil, last
 }
 
 func weekdayRu(w time.Weekday) string {

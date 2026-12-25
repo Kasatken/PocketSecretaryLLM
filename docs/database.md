@@ -23,6 +23,9 @@
 - Персонализация для LLM: `personalization_note`, `chronotype`.
 - Служебные: `created_at`, `updated_at`, `last_login_at`.
 
+- Часовой пояс `timezone` (IANA): по нему считаются «сегодня», серия дней и неделя.
+- Telegram: `telegram_id`, `telegram_username`, `invited_by`, `join_source`.
+
 Лишние поля профиля (`headline`, `location`, …) удалены миграцией `005_drop_profile_extras.sql`.
 
 ### `user_google_calendar`
@@ -40,6 +43,18 @@
 ### `user_daily_advice`
 
 Кэш текста совета на `(user_id, day)` + `events_sig` для инвалидации при изменении набора событий.
+
+### `smart_task_jobs`
+
+Фоновые задачи ИИ: состояние и готовый результат. Поэтому результат не теряется, если у клиента пропала связь. Старые записи удаляются по расписанию; оборванные перезапуском помечаются ошибкой при старте.
+
+### `spaces`, `space_members`, `space_invites`, `task_proposals`
+
+Совместные пространства — см. [spaces.md](./spaces.md).
+
+### `focus_sessions`, `focus_participants`
+
+Совместные фокус-сессии Telegram-бота.
 
 ### `calendar_event_completions`
 

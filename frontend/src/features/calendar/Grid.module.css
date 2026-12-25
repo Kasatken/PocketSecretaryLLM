@@ -1,0 +1,346 @@
+.grid {
+  --gutter: 3.25rem;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-h) - 4.75rem - var(--dock-h));
+  min-height: 26rem;
+}
+
+/* ── Дни ── */
+.heads,
+.allDay {
+  display: grid;
+  grid-template-columns: var(--gutter) repeat(var(--cols), minmax(0, 1fr));
+  padding-right: 0.5rem;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding-top: 0.5rem;
+  color: var(--ink-2);
+  border-radius: var(--r-m);
+}
+
+.head:hover {
+  color: var(--ink);
+}
+
+.weekday {
+  font-size: var(--fs-small);
+}
+
+.date {
+  position: relative;
+  font: 650 1.25rem / 1.2 var(--display);
+  color: var(--ink);
+}
+
+.head[data-weekend] .date {
+  color: var(--ink-2);
+}
+
+/* Сегодня подчёркнуто той же строчкой, что и активный раздел */
+.head[data-today] .date::after {
+  content: '';
+  position: absolute;
+  inset: auto -0.125rem -0.25rem;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--brass) 0 5px, transparent 5px 8px);
+}
+
+.head[data-today] .weekday {
+  color: var(--brass-ink);
+  font-weight: 600;
+}
+
+.allDay {
+  padding-block: 0.25rem 0.375rem;
+}
+
+.allDay:not(:has(.chip)) {
+  display: none;
+}
+
+.allDayLabel {
+  align-self: center;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  line-height: 1.1;
+}
+
+.allDay > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  padding-right: 3px;
+}
+
+.chip {
+  overflow: hidden;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--r-s);
+  background: color-mix(in oklab, var(--tone) calc(var(--tone-mix) + 8%), var(--paper));
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── Часы ── */
+.scroll {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  background: var(--paper);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.hours {
+  position: relative;
+}
+
+.hours span {
+  position: absolute;
+  right: 0.625rem;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hours .nowTime {
+  z-index: 1;
+  padding: 0.125rem 0;
+  background: var(--paper);
+  color: var(--brass-ink);
+  font-weight: 650;
+}
+
+/* Линии часов — фон, а не сотня элементов */
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  height: calc(var(--hour) * 24);
+  background: repeating-linear-gradient(transparent 0 calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px) var(--hour));
+  cursor: cell;
+  user-select: none;
+}
+
+.column {
+  position: relative;
+  border-left: 1px solid var(--line);
+}
+
+.column[data-today] {
+  background: color-mix(in oklab, var(--brass), transparent 94%);
+}
+
+.nowLine {
+  position: absolute;
+  z-index: 3;
+  left: calc(100% / var(--cols) * var(--col));
+  width: calc(100% / var(--cols));
+  height: 2px;
+  margin-top: -1px;
+  background: var(--brass);
+  pointer-events: none;
+}
+
+.nowLine::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3dba4, var(--brass) 62%);
+}
+
+/* ── Дело ── */
+.block {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 0.1875rem 0.375rem 0.1875rem 0.5625rem;
+  border-radius: var(--r-s);
+  background: color-mix(in oklab, var(--tone) var(--tone-mix), var(--paper));
+  color: var(--ink);
+  font-size: var(--fs-tiny);
+  line-height: 1rem;
+  text-align: left;
+  cursor: grab;
+  touch-action: pan-y;
+  transition:
+    background-color var(--t-fade) ease-out,
+    box-shadow var(--t-fade) ease-out;
+}
+
+.block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--tone);
+}
+
+.block:hover {
+  background: color-mix(in oklab, var(--tone) calc(var(--tone-mix) + 9%), var(--paper));
+}
+
+.block[data-size='xs'] {
+  padding-block: 0;
+}
+
+.block[data-size='s'] {
+  justify-content: center;
+}
+
+.block[data-dragging] {
+  z-index: 10;
+  cursor: grabbing;
+  opacity: 0.92;
+  box-shadow: var(--lift-2);
+  transition: none;
+}
+
+.blockTitle {
+  display: -webkit-box;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  /* Перенос только по слогам; слишком длинное слово лучше обрезать, чем разорвать посередине */
+  hyphens: auto;
+  overflow-wrap: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 1);
+}
+
+.blockTime {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.done {
+  opacity: 0.6;
+}
+
+.done .blockTitle,
+.chip.done {
+  text-decoration: line-through;
+}
+
+/* Перерыв — намётка, а не дело */
+.pause {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.5rem;
+  background: none;
+  color: var(--ink-3);
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+}
+
+.pause::before {
+  display: none;
+}
+
+.pause .blockTitle {
+  font-weight: 500;
+}
+
+.ghost {
+  outline: 1.5px dashed var(--tone);
+  outline-offset: -2px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.handle {
+  position: absolute;
+  inset: auto 0 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+/* Куда встанет дело */
+.mark {
+  position: absolute;
+  z-index: 2;
+  left: calc(100% / var(--cols) * var(--col));
+  width: calc(100% / var(--cols) - 3px);
+  padding: 0.1875rem 0.5625rem;
+  border-radius: var(--r-s);
+  background: color-mix(in oklab, var(--leaf), transparent 90%);
+  outline: 2px dashed var(--leaf);
+  outline-offset: -2px;
+  color: var(--leaf);
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.mark[hidden] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .grid {
+    --gutter: 2.75rem;
+    height: calc(100dvh - 3.5rem - 7.25rem - var(--dock-h) - var(--safe-b));
+  }
+
+  .scroll {
+    margin-inline: -1rem;
+    border-radius: 0;
+  }
+
+  .heads,
+  .allDay {
+    padding-right: 0;
+    margin-inline: -1rem;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0 0 0.375rem;
+  }
+
+  .weekday {
+    font-size: 0.75rem;
+  }
+
+  .blockTitle {
+    font-size: 0.75rem;
+  }
+
+  .hours span {
+    right: 0.375rem;
+    font-size: 0.6875rem;
+  }
+}

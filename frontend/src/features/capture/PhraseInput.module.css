@@ -1,0 +1,57 @@
+.write {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-self: center;
+  max-height: 10.5rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mirror,
+.input {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0;
+  font: 500 1.0625rem / 1.5 var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mirror {
+  color: transparent;
+  pointer-events: none;
+}
+
+.mirror mark {
+  color: transparent;
+  background: repeating-linear-gradient(90deg, var(--stitch-color, var(--leaf)) 0 5px, transparent 5px 8px) 0 calc(100% - 1px) / 100% 2px no-repeat;
+  animation: sew 420ms var(--ease-out) backwards;
+}
+
+@keyframes sew {
+  from {
+    background-size: 0% 2px;
+  }
+}
+
+.input {
+  display: block;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--phrase, var(--ink));
+  caret-color: var(--stitch-color, var(--leaf));
+  resize: none;
+  overflow: hidden;
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--phrase-hint, var(--ink-3));
+  opacity: 1;
+}

@@ -3,8 +3,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  /** Нет статики в `public/` — всё через `src/` и сборку */
-  publicDir: false,
   server: {
     proxy: {
       // smart-task: OpenRouter до ~90 с + создание событий в Google — без увеличения таймаута

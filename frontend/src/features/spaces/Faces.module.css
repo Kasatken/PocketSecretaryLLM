@@ -1,0 +1,19 @@
+.faces {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.stack {
+  display: flex;
+}
+
+.stack > * {
+  box-shadow: 0 0 0 2px var(--ground);
+}
+
+.stack > * + * {
+  margin-left: -0.5rem;
+}

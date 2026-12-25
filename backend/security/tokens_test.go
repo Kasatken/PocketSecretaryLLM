@@ -34,3 +34,26 @@ func TestRefreshTokenRejectsWrongSecret(t *testing.T) {
 		t.Fatal("expected parse error with different secret")
 	}
 }
+
+// state из OAuth подписан тем же ключом, что и refresh-токен. Он виден в адресной строке и журналах,
+// поэтому не должен годиться вместо сессии.
+func TestOAuthStateIsNotASession(t *testing.T) {
+	m := NewTokenManager("access-secret", "refresh-secret", time.Minute, time.Hour)
+	state, err := m.IssueGoogleOAuthState(7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ParseRefreshToken(state); err == nil {
+		t.Error("state принят как refresh-токен")
+	}
+	refresh, _, err := m.IssueRefreshToken(7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.ParseGoogleOAuthState(refresh); err == nil {
+		t.Error("refresh-токен принят как state")
+	}
+	if c, err := m.ParseRefreshToken(refresh); err != nil || c.UserID != 7 {
+		t.Errorf("обычный refresh-токен должен работать: %v", err)
+	}
+}

@@ -96,6 +96,9 @@ func (h *TelegramHandler) ensureUser(ctx context.Context, from *tgUser, inviterI
 	// Два /start подряд могут прийти параллельно — проигравший просто перечитывает строку.
 	if errors.Is(err, repository.ErrUserExists) {
 		u, err = h.users.FindByTelegramID(ctx, from.ID)
+		if err == nil && u == nil {
+			err = fmt.Errorf("telegram user %d: адрес занят другим аккаунтом", from.ID)
+		}
 		return u, false, err
 	}
 	if err != nil {
@@ -175,8 +178,8 @@ func (h *TelegramHandler) handleStart(ctx context.Context, from *tgUser, payload
 		return h.api.sendMessage(ctx, from.ID, "Ты уже в этой сессии. Напишу, когда начнём.", nil)
 	}
 
-	welcome := fmt.Sprintf("Ты в сессии: «%s».\nНачало в %s, работаем %d минут.\n\nНапишу за пять минут до старта.",
-		session.Goal, h.formatTime(session.StartsAt), session.DurationMin)
+	welcome := fmt.Sprintf("Ты в сессии: «%s».\nНачало в %s, работаем %d минут.\n\n%s",
+		session.Goal, h.formatTime(session.StartsAt), session.DurationMin, h.whatNext(session))
 	if isNew {
 		welcome = fmt.Sprintf("Привет, %s.\n\n%s", u.DisplayName, welcome)
 	}
@@ -190,6 +193,20 @@ func (h *TelegramHandler) handleStart(ctx context.Context, from *tgUser, payload
 		return err
 	}
 	return h.api.sendMessage(ctx, starterChat, fmt.Sprintf("%s присоединился к твоей сессии «%s».", u.DisplayName, session.Goal), nil)
+}
+
+// whatNext — чего ждать присоединившемуся: зависит от того, началась ли сессия.
+func (h *TelegramHandler) whatNext(s *repository.FocusSession) string {
+	left := time.Until(s.StartsAt)
+	switch {
+	case left <= 0:
+		minutes := int(time.Until(s.StartsAt.Add(time.Duration(s.DurationMin)*time.Minute)).Minutes()) + 1
+		return fmt.Sprintf("Уже идёт — осталось примерно %d мин. Подключайся.", max(minutes, 1))
+	case left < 5*time.Minute:
+		return "Напишу, когда начнём."
+	default:
+		return "Напишу за пять минут до старта."
+	}
 }
 
 // startDraft создаёт черновик сессии и спрашивает время. Черновик живёт в БД, а не в памяти
@@ -308,7 +325,8 @@ func (h *TelegramHandler) handleInlineQuery(ctx context.Context, q *tgInlineQuer
 	if err != nil {
 		return err
 	}
-	if session == nil || session.Status != "scheduled" {
+	// Сессия «Сейчас» становится running через полминуты — звать в неё всё ещё можно.
+	if session == nil || (session.Status != "scheduled" && session.Status != "running") {
 		return h.api.answerInlineQuery(ctx, q.ID, []interface{}{})
 	}
 	author, err := h.users.FindByID(ctx, session.StarterUserID)
@@ -349,10 +367,12 @@ func (h *TelegramHandler) remindSoon(ctx context.Context) {
 		return
 	}
 	for _, s := range sessions {
-		h.broadcast(ctx, s.ID, fmt.Sprintf("Через пять минут — «%s». Закрой лишние вкладки.", s.Goal))
+		// Сначала отметка, потом рассылка: если отметка не сохранится, люди не получат напоминание каждые полминуты.
 		if err := h.focus.MarkReminded(ctx, s.ID); err != nil {
 			log.Printf("focus: mark reminded %d: %v", s.ID, err)
+			continue
 		}
+		h.broadcast(ctx, s.ID, fmt.Sprintf("Через пять минут — «%s». Закрой лишние вкладки.", s.Goal))
 	}
 }
 
@@ -443,7 +463,8 @@ func (h *TelegramHandler) send(ctx context.Context, chatID int64, text string) {
 }
 
 func (h *TelegramHandler) formatTime(t time.Time) string {
-	return t.In(config.AppLocation()).Format("15:04")
+	// Карточку видят люди из разных городов, поэтому время всегда с пометкой, чьё оно.
+	return t.In(config.AppLocation()).Format("15:04") + " МСК"
 }
 
 // newShareToken — токен для диплинка t.me/<bot>?start=<token>; hex безопасен для payload.

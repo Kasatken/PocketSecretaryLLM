@@ -31,6 +31,10 @@ func NewGoogleOAuthHandler(cfg config.Config, repo *repository.GoogleCalendarRep
 }
 
 func newGoogleOAuthConfig(cfg config.Config) *oauth2.Config {
+	endpoint := google.Endpoint
+	if stub := cfg.GoogleStubURL; stub != "" {
+		endpoint = oauth2.Endpoint{AuthURL: stub + "/o/oauth2/auth", TokenURL: stub + "/token"}
+	}
 	return &oauth2.Config{
 		ClientID:     cfg.GoogleClientID,
 		ClientSecret: cfg.GoogleClientSecret,
@@ -41,7 +45,7 @@ func newGoogleOAuthConfig(cfg config.Config) *oauth2.Config {
 			"https://www.googleapis.com/auth/calendar.readonly",
 			"https://www.googleapis.com/auth/calendar.events",
 		},
-		Endpoint: google.Endpoint,
+		Endpoint: endpoint,
 	}
 }
 
@@ -55,21 +59,17 @@ func (h *GoogleOAuthHandler) Start(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	// Сюда приходят обычной ссылкой, поэтому любой отказ — это страница приложения, а не текст ошибки на белом.
 	if !h.configured() {
-		http.Error(w, "Google OAuth is not configured", http.StatusServiceUnavailable)
+		h.redirectError(w, r, "not_configured")
 		return
 	}
-	cookie, err := r.Cookie("refresh_token")
-	if err != nil || cookie.Value == "" {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	userID, ok := h.sessionUser(r)
+	if !ok {
+		http.Redirect(w, r, h.appURL("/login", nil), http.StatusFound)
 		return
 	}
-	claims, err := h.tokens.ParseRefreshToken(cookie.Value)
-	if err != nil {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	state, err := h.tokens.IssueGoogleOAuthState(claims.UserID)
+	state, err := h.tokens.IssueGoogleOAuthState(userID)
 	if err != nil {
 		http.Error(w, "failed to issue state", http.StatusInternalServerError)
 		return
@@ -80,6 +80,19 @@ func (h *GoogleOAuthHandler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 	authURL := h.oauth.AuthCodeURL(state, opts...)
 	http.Redirect(w, r, authURL, http.StatusFound)
+}
+
+// sessionUser — кто вошёл в этом браузере (по HttpOnly-cookie).
+func (h *GoogleOAuthHandler) sessionUser(r *http.Request) (int64, bool) {
+	cookie, err := r.Cookie("refresh_token")
+	if err != nil {
+		return 0, false
+	}
+	claims, err := h.tokens.ParseRefreshToken(cookie.Value)
+	if err != nil {
+		return 0, false
+	}
+	return claims.UserID, true
 }
 
 func (h *GoogleOAuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
@@ -107,6 +120,12 @@ func (h *GoogleOAuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		h.redirectError(w, r, "bad_state")
 		return
 	}
+	// Завершить привязку должен тот же человек, который её начал. Иначе злоумышленник пришлёт жертве
+	// свою ссылку на согласие Google и получит доступ к её календарю.
+	if userID, ok := h.sessionUser(r); !ok || userID != stClaims.UserID {
+		h.redirectError(w, r, "bad_state")
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
 
@@ -116,7 +135,7 @@ func (h *GoogleOAuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		h.redirectError(w, r, "exchange_failed")
 		return
 	}
-	userInfo, err := fetchGoogleUserInfo(ctx, tok.AccessToken)
+	userInfo, err := h.fetchUserInfo(ctx, tok.AccessToken)
 	if err != nil {
 		log.Printf("google userinfo: %v", err)
 		h.redirectError(w, r, "userinfo_failed")
@@ -171,33 +190,25 @@ func (h *GoogleOAuthHandler) Status(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Подключили — ведём на «Сегодня»: человек сразу видит свои дела. Не вышло — в профиль, где можно повторить.
 func (h *GoogleOAuthHandler) redirectSuccess(w http.ResponseWriter, r *http.Request) {
-	target := profileRedirectURL(h.cfg.AllowedOrigin, "connected", "")
-	http.Redirect(w, r, target, http.StatusFound)
+	http.Redirect(w, r, h.appURL("/app", url.Values{"google": {"connected"}}), http.StatusFound)
 }
 
 func (h *GoogleOAuthHandler) redirectError(w http.ResponseWriter, r *http.Request, reason string) {
-	target := profileRedirectURL(h.cfg.AllowedOrigin, "error", reason)
-	http.Redirect(w, r, target, http.StatusFound)
+	http.Redirect(w, r, h.appURL("/profile", url.Values{"google": {"error"}, "reason": {reason}}), http.StatusFound)
 }
 
-func profileRedirectURL(origin, status, reason string) string {
-	base := strings.TrimSuffix(strings.TrimSpace(origin), "/")
+// appURL — адрес экрана приложения.
+func (h *GoogleOAuthHandler) appURL(path string, query url.Values) string {
+	base := strings.TrimSuffix(strings.TrimSpace(h.cfg.AllowedOrigin), "/")
 	if base == "" {
 		base = "http://localhost:5173"
 	}
-	u, err := url.Parse(base)
-	if err != nil {
-		return "/profile?google=" + url.QueryEscape(status) + "&reason=" + url.QueryEscape(reason)
+	if len(query) == 0 {
+		return base + path
 	}
-	u.Path = "/profile"
-	q := url.Values{}
-	q.Set("google", status)
-	if reason != "" {
-		q.Set("reason", reason)
-	}
-	u.RawQuery = q.Encode()
-	return u.String()
+	return base + path + "?" + query.Encode()
 }
 
 type googleUserInfo struct {
@@ -205,8 +216,12 @@ type googleUserInfo struct {
 	Email string `json:"email"`
 }
 
-func fetchGoogleUserInfo(ctx context.Context, accessToken string) (*googleUserInfo, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://www.googleapis.com/oauth2/v3/userinfo", nil)
+func (h *GoogleOAuthHandler) fetchUserInfo(ctx context.Context, accessToken string) (*googleUserInfo, error) {
+	base := "https://www.googleapis.com"
+	if h.cfg.GoogleStubURL != "" {
+		base = h.cfg.GoogleStubURL
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/oauth2/v3/userinfo", nil)
 	if err != nil {
 		return nil, err
 	}

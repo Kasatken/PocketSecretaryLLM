@@ -1,0 +1,2762 @@
+[
+ {
+  "text": "завтра в 15:00 созвон с Аней на 30 минут",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Созвон с Аней",
+    "date": "2026-12-26",
+    "time": "15:00",
+    "duration": 30,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить хлеб сегодня вечером",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить хлеб",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "evening",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в пн в 10 планерка",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Планерка",
+    "date": "2026-12-28",
+    "time": "10:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "стоматолог 27.12 в 14:30",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Стоматолог",
+    "date": "2026-12-27",
+    "time": "14:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "напомни позвонить маме в 7",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Позвонить маме",
+    "date": "2026-12-25",
+    "time": "19:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "3 января день рождения Кати",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "День рождения Кати",
+    "date": "2027-01-03",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сдать отчет до 18:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сдать отчет",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": "18:00",
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в половине третьего забрать Мишку из садика",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать Мишку из садика",
+    "date": "2026-12-25",
+    "time": "14:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "без четверти шесть выезжать в аэропорт",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Выезжать в аэропорт",
+    "date": "2026-12-25",
+    "time": "17:45",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в пять тренировка",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Тренировка",
+    "date": "2026-12-25",
+    "time": "17:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через 2 часа выключить духовку",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Выключить духовку",
+    "date": "2026-12-25",
+    "time": "14:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через 40 мин забрать заказ",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать заказ",
+    "date": "2026-12-25",
+    "time": "12:40",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить 2 билета на елку в субботу",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить 2 билета на елку",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "Встреча в кабинет 305 во вторник в 11",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Встреча в кабинет 305",
+    "date": "2026-12-29",
+    "time": "11:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить 10 яиц завтра",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить 10 яиц",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "дописать статью на 5000 знаков к 17:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Дописать статью на 5000 знаков",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": "17:00",
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "забрать iPhone 15 из ремонта в среду",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать iPhone 15 из ремонта",
+    "date": "2026-12-30",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "рейс SU 1402 27 дек в 06:45",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Рейс SU 1402",
+    "date": "2026-12-27",
+    "time": "06:45",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "с 10 до 12 в субботу репетиция",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Репетиция",
+    "date": "2026-12-26",
+    "time": "10:00",
+    "duration": 120,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "лекция завтра с 14 до 15:30",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Лекция",
+    "date": "2026-12-26",
+    "time": "14:00",
+    "duration": 90,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "созвончик с Димой в чт на часик в 16",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Созвончик с Димой",
+    "date": "2026-12-31",
+    "time": "16:00",
+    "duration": 60,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "срочно отправить договор юристу",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отправить договор юристу",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "важная встреча с инвестором в понедельник в 12:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Важная встреча с инвестором",
+    "date": "2026-12-28",
+    "time": "12:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "!! оплатить интернет сегодня",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Оплатить интернет",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "в пятницу сходить в магазин за подарками",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сходить в магазин за подарками",
+    "date": "2027-01-01",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "позвонить в банк в понедельник утром",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Позвонить в банк",
+    "date": "2026-12-28",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "morning",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "подготовить отчёт к совещанию во вторник",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Подготовить отчёт к совещанию",
+    "date": "2026-12-29",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в следующую среду в 9 визит к нотариусу",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Визит к нотариусу",
+    "date": "2026-12-30",
+    "time": "09:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "на выходных разобрать балкон",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Разобрать балкон",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "на следующей неделе записаться к окулисту",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Записаться к окулисту",
+    "date": "2026-12-28",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через неделю проверить анализы",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Проверить анализы",
+    "date": "2027-01-01",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "5-го числа заплатить за квартиру",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Заплатить за квартиру",
+    "date": "2027-01-05",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "28го сдать книги в библиотеку",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сдать книги в библиотеку",
+    "date": "2026-12-28",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "весь день завтра генеральная уборка",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Генеральная уборка",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": true,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "пробежка в 6",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Пробежка",
+    "date": "2026-12-26",
+    "time": "06:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтра зарядка в семь",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Зарядка",
+    "date": "2026-12-26",
+    "time": "07:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "подъем в 5 в понедельник",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Подъем",
+    "date": "2026-12-28",
+    "time": "05:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сегодня в 9 посмотреть фильм с Леной",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Посмотреть фильм с Леной",
+    "date": "2026-12-25",
+    "time": "21:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "ужин у родителей в воскресенье в 7",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Ужин у родителей",
+    "date": "2026-12-27",
+    "time": "19:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в 9 полить цветы",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Полить цветы",
+    "date": "2026-12-26",
+    "time": "09:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "обед с Олегом в 13",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Обед с Олегом",
+    "date": "2026-12-25",
+    "time": "13:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "выпить таблетку в 12:30",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Выпить таблетку",
+    "date": "2026-12-25",
+    "time": "12:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтра 7:30 отвезти машину на сервис",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отвезти машину на сервис",
+    "date": "2026-12-26",
+    "time": "07:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "забрать посылку с почты в 4:15",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать посылку с почты",
+    "date": "2026-12-25",
+    "time": "16:15",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в четверг после обеда заехать в МФЦ",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Заехать в МФЦ",
+    "date": "2026-12-31",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "day",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "вечером погулять с собакой",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Погулять с собакой",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "evening",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "ночью 31 декабря запустить салют",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Запустить салют",
+    "date": "2026-12-31",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "night",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "после работы заскочить в аптеку",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Заскочить в аптеку",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "evening",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "до обеда ответить на письма завтра",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Ответить на письма",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "morning",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "днём в воскресенье помыть машину",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Помыть машину",
+    "date": "2026-12-27",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "day",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "послезавтра забрать костюм из химчистки",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать костюм из химчистки",
+    "date": "2026-12-27",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "вт 18:00 английский 1 ч",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Английский",
+    "date": "2026-12-29",
+    "time": "18:00",
+    "duration": 60,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "йога в сб в 11 на 90 мин",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Йога",
+    "date": "2026-12-26",
+    "time": "11:00",
+    "duration": 90,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "интервью с кандидатом 29.12 в четыре часа дня",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Интервью с кандидатом",
+    "date": "2026-12-29",
+    "time": "16:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в восемь вечера хоккей",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Хоккей",
+    "date": "2026-12-25",
+    "time": "20:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в 2 часа дня собеседование на полтора часа",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Собеседование",
+    "date": "2026-12-25",
+    "time": "14:00",
+    "duration": 90,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить мандарины и шампанское 30 декабря",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить мандарины и шампанское",
+    "date": "2026-12-30",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "10 января сдать курсовую",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сдать курсовую",
+    "date": "2027-01-10",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "скинуть Паше фотки до 22:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Скинуть Паше фотки",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": "22:00",
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "надо в пн к 10:00 отправить смету",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отправить смету",
+    "date": "2026-12-28",
+    "time": null,
+    "duration": null,
+    "deadline": "10:00",
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "запиши ветеринар для Барсика завтра в 17 20",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Ветеринар для Барсика",
+    "date": "2026-12-26",
+    "time": "17:20",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "добавь маникюр 26го в 12",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Маникюр",
+    "date": "2026-12-26",
+    "time": "12:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "парикмахерская в среду в половине шестого",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Парикмахерская",
+    "date": "2026-12-30",
+    "time": "17:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "массаж сегодня в 18 на 45 минут",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Массаж",
+    "date": "2026-12-25",
+    "time": "18:00",
+    "duration": 45,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через полчаса перезвонить Игорю",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Перезвонить Игорю",
+    "date": "2026-12-25",
+    "time": "12:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через 3 дня вернуть долг Сереге",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Вернуть долг Сереге",
+    "date": "2026-12-28",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через месяц продлить страховку",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Продлить страховку",
+    "date": "2027-01-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "родительское собрание в школе 14 января в 19:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Родительское собрание в школе",
+    "date": "2027-01-14",
+    "time": "19:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить корм для кота 2 кг",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить корм для кота 2 кг",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "созвон по проекту 2.0 в пн в 15",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Созвон по проекту 2.0",
+    "date": "2026-12-28",
+    "time": "15:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "зовтра в 11 встреча с дизайнером",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Встреча с дизайнером",
+    "date": "2026-12-26",
+    "time": "11:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "Забрать торт в кондитерской 31.12 в 10:00 !!",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать торт в кондитерской",
+    "date": "2026-12-31",
+    "time": "10:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "новый год у Вити 31 декабря в 22:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Новый год у Вити",
+    "date": "2026-12-31",
+    "time": "22:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "на весь день 2 января поездка в Суздаль",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Поездка в Суздаль",
+    "date": "2027-01-02",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": true,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "баня с мужиками в субботу в 6 вечера на 3 часа",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Баня с мужиками",
+    "date": "2026-12-26",
+    "time": "18:00",
+    "duration": 180,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в четверть первого обед",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Обед",
+    "date": "2026-12-25",
+    "time": "12:15",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "без двадцати три забрать Соню с танцев",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать Соню с танцев",
+    "date": "2026-12-25",
+    "time": "14:40",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в 3 позвонить сантехнику",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Позвонить сантехнику",
+    "date": "2026-12-25",
+    "time": "15:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сегодня в 23:00 выключить гирлянду",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Выключить гирлянду",
+    "date": "2026-12-25",
+    "time": "23:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтрак с Настей завтра в 9",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Завтрак с Настей",
+    "date": "2026-12-26",
+    "time": "09:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сегодня до 15 отправить показания счетчиков",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отправить показания счетчиков",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": "15:00",
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "встреча у метро Тверская в 19:40",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Встреча у метро Тверская",
+    "date": "2026-12-25",
+    "time": "19:40",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "кино на Аватар 3 в вс 20:15",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Кино на Аватар 3",
+    "date": "2026-12-27",
+    "time": "20:15",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "нужно срочно купить батарейки AA 4 штуки",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить батарейки AA 4 штуки",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "важно: завтра утром взять паспорт",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Взять паспорт",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "morning",
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "8 марта заказать цветы маме",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Заказать цветы маме",
+    "date": "2027-03-08",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "15 дек проверить почту от налоговой",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Проверить почту от налоговой",
+    "date": "2027-12-15",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сдача проекта в пт",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сдача проекта",
+    "date": "2027-01-01",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в 10 вечера позвонить брату",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Позвонить брату",
+    "date": "2026-12-25",
+    "time": "22:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "демо для клиента 12 января с 16 до 17",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Демо для клиента",
+    "date": "2027-01-12",
+    "time": "16:00",
+    "duration": 60,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтра в двенадцать шиномонтаж",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Шиномонтаж",
+    "date": "2026-12-26",
+    "time": "12:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "минут через 20 снять белье",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Снять белье",
+    "date": "2026-12-25",
+    "time": "12:20",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в чт в 8 утра сдать машину в мойку",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сдать машину в мойку",
+    "date": "2026-12-31",
+    "time": "08:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "урок вождения 6 янв в 15:30 на 2 часа",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Урок вождения",
+    "date": "2027-01-06",
+    "time": "15:30",
+    "duration": 120,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "отвезти елочные игрушки бабуле завтра днем",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отвезти елочные игрушки бабуле",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "day",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтра в 10 врач\nв 14 забрать документы",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Врач",
+    "date": "2026-12-26",
+    "time": "10:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Забрать документы",
+    "date": "2026-12-26",
+    "time": "14:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить молоко, в 18:00 тренировка, в 21 позвонить бабушке",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить молоко",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Тренировка",
+    "date": "2026-12-25",
+    "time": "18:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Позвонить бабушке",
+    "date": "2026-12-25",
+    "time": "21:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в пн в 9 стендап, во вт в 15 ретро",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Стендап",
+    "date": "2026-12-28",
+    "time": "09:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Ретро",
+    "date": "2026-12-29",
+    "time": "15:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сегодня в 13 обед потом в 15 отчет",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Обед",
+    "date": "2026-12-25",
+    "time": "13:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Отчет",
+    "date": "2026-12-25",
+    "time": "15:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в субботу: рынок в 9\nбассейн в 12 на час\nкино вечером",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Рынок",
+    "date": "2026-12-26",
+    "time": "09:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Бассейн",
+    "date": "2026-12-26",
+    "time": "12:00",
+    "duration": 60,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Кино",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "evening",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "27.12 поздравить тетю Свету, 29.12 отправить открытки",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Поздравить тетю Свету",
+    "date": "2026-12-27",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Отправить открытки",
+    "date": "2026-12-29",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтра утром пробежка, потом днем уборка",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Пробежка",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "morning",
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Уборка",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "day",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "созвон в 16:00 на 30 мин\nсозвон с подрядчиком в 17:00 на 1 ч",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Созвон",
+    "date": "2026-12-25",
+    "time": "16:00",
+    "duration": 30,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Созвон с подрядчиком",
+    "date": "2026-12-25",
+    "time": "17:00",
+    "duration": 60,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в среду в 11 зубной, в четверг до 12:00 сдать табель",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Зубной",
+    "date": "2026-12-30",
+    "time": "11:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Сдать табель",
+    "date": "2026-12-31",
+    "time": null,
+    "duration": null,
+    "deadline": "12:00",
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "срочно оплатить налог до 17:00\nкупить конверты",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Оплатить налог",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": "17:00",
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   },
+   {
+    "title": "Купить конверты",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "послезавтра в 12 бранч с Юлей потом в 15 выставка",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Бранч с Юлей",
+    "date": "2026-12-27",
+    "time": "12:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Выставка",
+    "date": "2026-12-27",
+    "time": "15:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "30 декабря нарезать салаты, 31 декабря накрыть стол в 20:00",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Нарезать салаты",
+    "date": "2026-12-30",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Накрыть стол",
+    "date": "2026-12-31",
+    "time": "20:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "через час выгулять пса\nчерез 3 часа покормить рыбок",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Выгулять пса",
+    "date": "2026-12-25",
+    "time": "13:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Покормить рыбок",
+    "date": "2026-12-25",
+    "time": "15:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в вс с 11 до 13 лыжи, с 15 до 16 шахматы с сыном",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Лыжи",
+    "date": "2026-12-27",
+    "time": "11:00",
+    "duration": 120,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Шахматы с сыном",
+    "date": "2026-12-27",
+    "time": "15:00",
+    "duration": 60,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "пн 10:00 планерка\nпн 14:00 бюджет\nср 16:30 HR",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Планерка",
+    "date": "2026-12-28",
+    "time": "10:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Бюджет",
+    "date": "2026-12-28",
+    "time": "14:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "HR",
+    "date": "2026-12-30",
+    "time": "16:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сегодня забрать пропуск, завтра в 8 сдать кровь",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать пропуск",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Сдать кровь",
+    "date": "2026-12-26",
+    "time": "08:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "вечером приготовить ужин и в 22 лечь спать пораньше, завтра в 6 подъем",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Приготовить ужин",
+    "date": "2026-12-25",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "evening",
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Лечь спать пораньше",
+    "date": "2026-12-25",
+    "time": "22:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Подъем",
+    "date": "2026-12-26",
+    "time": "06:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "4 января в 10 ремонт кондиционера\n5 января прием у терапевта в 9:30",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Ремонт кондиционера",
+    "date": "2027-01-04",
+    "time": "10:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Прием у терапевта",
+    "date": "2027-01-05",
+    "time": "09:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в половине второго курьер, без четверти пять созвон с мамой",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Курьер",
+    "date": "2026-12-25",
+    "time": "13:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Созвон с мамой",
+    "date": "2026-12-25",
+    "time": "16:45",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в субботу купить елку\nнарядить ее в 17",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить елку",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Нарядить ее",
+    "date": "2026-12-26",
+    "time": "17:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "завтра сдать анализы в 8 потом позавтракать потом в 11 к Марине",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сдать анализы",
+    "date": "2026-12-26",
+    "time": "08:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Позавтракать",
+    "date": "2026-12-26",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "К Марине",
+    "date": "2026-12-26",
+    "time": "11:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "вт 12:00 обед с Романом, вт 19:00 спортзал на 1,5 часа",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Обед с Романом",
+    "date": "2026-12-29",
+    "time": "12:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Спортзал",
+    "date": "2026-12-29",
+    "time": "19:00",
+    "duration": 90,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "надо постирать шторы\nзаказать воду\nв 16 встретить курьера",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Постирать шторы",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Заказать воду",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Встретить курьера",
+    "date": "2026-12-25",
+    "time": "16:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "в чт утром отчет, днем совещание в 14, вечером корпоратив",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отчет",
+    "date": "2026-12-31",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "morning",
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Совещание",
+    "date": "2026-12-31",
+    "time": "14:00",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   },
+   {
+    "title": "Корпоратив",
+    "date": "2026-12-31",
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": "evening",
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "!! в 13:30 отправить акты, потом в 15:00 созвон с бухгалтерией на 20 мин",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отправить акты",
+    "date": "2026-12-25",
+    "time": "13:30",
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   },
+   {
+    "title": "Созвон с бухгалтерией",
+    "date": "2026-12-25",
+    "time": "15:00",
+    "duration": 20,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "купить лампочки для кухни",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить лампочки для кухни",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "позвонить в управляющую компанию",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Позвонить в управляющую компанию",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "надо разобрать фотки с отпуска",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Разобрать фотки с отпуска",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "почитать 30 страниц книги",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Почитать 30 страниц книги",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "поменять фильтр в кувшине",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Поменять фильтр в кувшине",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "добавь заказать визитки 100 шт",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Заказать визитки 100 шт",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "записать сына в секцию плавания",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Записать сына в секцию плавания",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "обновить резюме на hh",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Обновить резюме на hh",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "срочно!! найти ключи от гаража",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Найти ключи от гаража",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "важно забрать справку 2-НДФЛ",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Забрать справку 2-НДФЛ",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": "high"
+   }
+  ]
+ },
+ {
+  "text": "глянуть сериальчик про Шерлока",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Глянуть сериальчик про Шерлока",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "напомни вернуть дрель соседу",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Вернуть дрель соседу",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "оплатить штраф 500 рублей",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Оплатить штраф 500 рублей",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "подарок Артему на 25 лет",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Подарок Артему на 25 лет",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сделать бэкап ноутбука",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сделать бэкап ноутбука",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "запиши купить семена базилика",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Купить семена базилика",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "сходить на почту с паспортом",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Сходить на почту с паспортом",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "отменить подписку на музыку",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Отменить подписку на музыку",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "помыть окна в офисе 214",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Помыть окна в офисе 214",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "нужно выучить 20 слов по испанскому",
+  "route": "fast",
+  "tasks": [
+   {
+    "title": "Выучить 20 слов по испанскому",
+    "date": null,
+    "time": null,
+    "duration": null,
+    "deadline": null,
+    "part": null,
+    "all_day": false,
+    "priority": null
+   }
+  ]
+ },
+ {
+  "text": "помоги распланировать завтрашний день, надо успеть отчет, спортзал и магазин",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "каждый вторник в 19 английский",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "по будням в 8 утра зарядка",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "после стоматолога заехать в аптеку",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "найди окно на этой неделе для созвона с командой",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "если не будет дождя то в субботу пикник",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "хочу выучить испанский к лету разбей на шаги",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "поставь тренировку когда буду свободен но не раньше 18",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "каждое 10 число платить за ипотеку",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "за час до вылета заказать такси",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "сегодня полный завал с утра совещание потом надо как то успеть к клиенту а еще мама просила заехать и отчет горит",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "перенеси все сегодняшние дела на понедельник",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "раз в две недели поливать кактусы",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "встреча с Колей когда ему удобно на следующей неделе",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "подготовиться к экзамену 15 января, распредели по дням",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "через 15 минут после обеда с Олей позвонить поставщику",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "ежедневно в 22:00 пить витамины",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "мне надо 3 раза в неделю бегать подбери время",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "запланируй ремонт в ванной по этапам",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "до планерки распечатать раздатку",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "созвон в пятницу но не в обед и не позже 16",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "чем мне заняться сегодня вечером?",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "освободи мне вечер четверга",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "по выходным звонить бабушке",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "организуй подготовку к новому году: подарки, стол, гости, украшения, когда что делать",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "устал, дел куча, не знаю с чего начать, расставь по приоритетам",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "после тренировки купить протеин",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "если Саша подтвердит, то ужин в 20:00 в пятницу",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "последнюю пятницу каждого месяца сдавать отчет",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "выдели мне 4 часа на диплом где нибудь до среды",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "перед сном почитать, но только если успею закончить проект",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "сдвинь встречу с Аней на час позже",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "каждое утро по 10 минут медитации",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "мы летим в Казань 3-го, составь список сборов и раскидай по дням до вылета",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "хочу больше спать, перестрой расписание так чтобы ложиться до 23",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "за два дня до маминого юбилея заказать букет",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "во время обеденного перерыва заскочить в банк когда там меньше народу",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "напоминай пить воду каждые 2 часа",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "найди время для стрижки до нового года желательно после 17",
+  "route": "ai",
+  "tasks": []
+ },
+ {
+  "text": "с понедельника начинаю новую жизнь: бег, учеба, правильная еда, впиши это в календарь",
+  "route": "ai",
+  "tasks": []
+ }
+]

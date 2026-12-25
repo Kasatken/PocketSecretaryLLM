@@ -77,7 +77,9 @@ func (r *FocusRepository) Schedule(ctx context.Context, sessionID, userID int64,
 	return n > 0, err
 }
 
-func scanFocusSession(row interface{ Scan(dest ...interface{}) error }) (*FocusSession, error) {
+func scanFocusSession(row interface {
+	Scan(dest ...interface{}) error
+}) (*FocusSession, error) {
 	var (
 		s     FocusSession
 		start sql.NullTime

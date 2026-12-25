@@ -2,15 +2,18 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
-	"golang.org/x/oauth2"
-
 	"pocketsecret/config"
+	"pocketsecret/gcal"
+	"pocketsecret/llm"
 	"pocketsecret/middleware"
 	"pocketsecret/repository"
 )
@@ -36,39 +39,85 @@ const weeklyReportSystemPrompt = `Ты — краткий AI-помощник д
 type WeeklyReportHandler struct {
 	cfg         config.Config
 	users       *repository.UserRepository
-	google      *repository.GoogleCalendarRepository
+	access      *CalendarAccess
+	model       *llm.Client
 	completions *repository.CalendarCompletionRepository
-	smartTasks  *repository.SmartTaskRepository
 	weeklyRepo  *repository.WeeklyReportRepository
+
+	limit *middleware.RateLimiter // сколько раз в час можно просить у модели новый текст
+
+	mu         sync.Mutex
+	narratives map[int64]narrative // последний текст отчёта каждого пользователя
 }
+
+// narrative — готовый текст и данные, по которым он написан. Пока данные те же, ИИ второй раз не нужен.
+type narrative struct {
+	prompt, text string
+	at           time.Time
+}
+
+const narrativeTTL = 12 * time.Hour
 
 func NewWeeklyReportHandler(
 	cfg config.Config,
 	users *repository.UserRepository,
-	google *repository.GoogleCalendarRepository,
+	access *CalendarAccess,
+	model *llm.Client,
 	completions *repository.CalendarCompletionRepository,
-	smartTasks *repository.SmartTaskRepository,
 	weeklyRepo *repository.WeeklyReportRepository,
 ) *WeeklyReportHandler {
 	return &WeeklyReportHandler{
 		cfg:         cfg,
 		users:       users,
-		google:      google,
+		access:      access,
+		model:       model,
 		completions: completions,
-		smartTasks:  smartTasks,
 		weeklyRepo:  weeklyRepo,
+		limit:       middleware.NewRateLimiter(5, time.Hour),
+		narratives:  map[int64]narrative{},
 	}
 }
 
-func (h *WeeklyReportHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
+// narrate возвращает текст отчёта: сохранённый, если данные не изменились, иначе новый. Без ИИ — пустую строку.
+func (h *WeeklyReportHandler) narrate(ctx context.Context, userID int64, prompt string) string {
+	h.mu.Lock()
+	saved, ok := h.narratives[userID]
+	h.mu.Unlock()
+	if ok && saved.prompt == prompt && time.Since(saved.at) < narrativeTTL {
+		return saved.text
 	}
+	if !h.limit.Allow(strconv.FormatInt(userID, 10)) {
+		return saved.text // цифры в отчёте свежие, а текст подождёт
+	}
+	model := strings.TrimSpace(h.cfg.OpenRouterModelAdvice)
+	if model == "" {
+		model = strings.TrimSpace(h.cfg.OpenRouterModel)
+	}
+	text, err := h.model.Chat(ctx, llm.Request{
+		Model: model, System: weeklyReportSystemPrompt, User: prompt, MaxTokens: 500, Temperature: 0.45, Attempts: 2,
+	})
+	if errors.Is(err, llm.ErrCut) {
+		text, err = llm.WholeSentences(text), nil
+	}
+	if err != nil {
+		log.Printf("weekly-report model: %v", err)
+		return ""
+	}
+	text = strings.TrimSpace(text)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for id, n := range h.narratives { // заодно убираем устаревшее, чтобы память не росла
+		if time.Since(n.at) > narrativeTTL {
+			delete(h.narratives, id)
+		}
+	}
+	h.narratives[userID] = narrative{prompt: prompt, text: text, at: time.Now()}
+	return text
+}
 
-	userID, ok := middleware.UserIDFromContext(r.Context())
+func (h *WeeklyReportHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	userID, ok := currentUser(w, r)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -159,65 +208,31 @@ func (h *WeeklyReportHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// ── Google Calendar: события следующей недели (опционально) ──────────────
-	var upcomingEvents []map[string]interface{}
+	var upcomingEvents []gcal.Event
 	googleLinked := false
-
-	refreshTok, gErr := h.google.RefreshTokenByUserID(ctx, userID)
-	if gErr == nil && refreshTok != "" &&
-		strings.TrimSpace(h.cfg.GoogleClientID) != "" &&
-		strings.TrimSpace(h.cfg.GoogleClientSecret) != "" {
-
-		googleLinked = true
-		oauthCfg := newGoogleOAuthConfig(h.cfg)
-		ts := oauthCfg.TokenSource(ctx, &oauth2.Token{RefreshToken: refreshTok})
-		httpClient := oauth2.NewClient(ctx, ts)
-
-		nextWeekEnd := nextMonday.AddDate(0, 0, 7)
-		raw, gCalErr := fetchGoogleCalendarEventsWithRetry(ctx, httpClient, nextMonday, nextWeekEnd)
-		if gCalErr != nil {
-			log.Printf("weekly-report google upcoming: %v", gCalErr)
-		} else {
-			for i := range raw.Items {
-				ev, ok := mapGcalEvent(&raw.Items[i])
-				if !ok {
-					continue
-				}
-				// Пропускаем события на весь день — менее информативны в отчёте.
-				if allDay, _ := ev["all_day"].(bool); allDay {
-					continue
-				}
+	if acc, err := h.access.account(ctx, userID); err == nil {
+		events, err := h.access.List(ctx, acc, nextMonday, nextMonday.AddDate(0, 0, 7))
+		if err != nil {
+			log.Printf("weekly-report upcoming: %v", err)
+		}
+		googleLinked = err == nil
+		for _, ev := range events {
+			// События на весь день в отчёте мало что говорят.
+			if !ev.AllDay && !ev.Break && len(upcomingEvents) < 5 {
 				upcomingEvents = append(upcomingEvents, ev)
-				if len(upcomingEvents) >= 5 {
-					break
-				}
 			}
 		}
 	}
 
-	// ── AI-нарратив (деградирует без ошибки, если ключ не задан) ─────────────
 	aiNarrative := ""
-	apiKey := strings.TrimSpace(h.cfg.OpenRouterAPIKey)
-	if apiKey != "" {
-		model := strings.TrimSpace(h.cfg.OpenRouterModelAdvice)
-		if model == "" {
-			model = strings.TrimSpace(h.cfg.OpenRouterModel)
-		}
-		userPrompt := buildWeeklyPrompt(
+	if h.model.Configured() {
+		aiNarrative = h.narrate(ctx, userID, buildWeeklyPrompt(
 			displayName, weekLabel,
 			totalThisWeek, totalLastWeek,
 			smartTasksWeek, compStats.Streak,
 			bestDayName, bestDayCount,
-			completionsByDay, upcomingEvents,
-		)
-		content, aiErr := OpenRouterChatWithRetry(
-			ctx, h.cfg, apiKey, model, 500, 0.45,
-			weeklyReportSystemPrompt, userPrompt, 2,
-		)
-		if aiErr != nil {
-			log.Printf("weekly-report openrouter: %v", aiErr)
-		} else {
-			aiNarrative = strings.TrimSpace(content)
-		}
+			completionsByDay, upcomingEvents, loc,
+		))
 	}
 
 	// ── Дельта в процентах (nil если нет данных за прошлую неделю) ───────────
@@ -250,7 +265,8 @@ func buildWeeklyPrompt(
 	thisWeek, lastWeek, smartTasks, streak int,
 	bestDay string, bestDayCount int,
 	byDay []map[string]interface{},
-	upcoming []map[string]interface{},
+	upcoming []gcal.Event,
+	loc *time.Location,
 ) string {
 	var b strings.Builder
 
@@ -285,9 +301,8 @@ func buildWeeklyPrompt(
 	if len(upcoming) > 0 {
 		b.WriteString("\nСобытия следующей недели:\n")
 		for _, ev := range upcoming {
-			title, _ := ev["title"].(string)
-			start, _ := ev["start"].(string)
-			fmt.Fprintf(&b, "- %s — %s\n", start, title)
+			start := ev.Start.In(loc)
+			fmt.Fprintf(&b, "- %s %s — %s\n", weekdayShortRu[start.Weekday()], start.Format("02.01 15:04"), ev.Title)
 		}
 	}
 

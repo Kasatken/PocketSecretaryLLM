@@ -72,7 +72,8 @@ func (r *WeeklyReportRepository) CompletionsTotalForRange(ctx context.Context, u
 	return count, err
 }
 
-// SmartTasksSumForRange суммирует AI-задачи из user_daily_smart_tasks за UTC-дни в диапазоне [start, end).
+// SmartTasksSumForRange суммирует AI-задачи за дни [start, end). Даты берутся в таймзоне границ:
+// перевод полуночи понедельника в UTC сдвигал неделю на воскресенье.
 func (r *WeeklyReportRepository) SmartTasksSumForRange(ctx context.Context, userID int64, start, end time.Time) (int, error) {
 	var total int
 	err := r.db.QueryRowContext(ctx, `
@@ -81,7 +82,7 @@ func (r *WeeklyReportRepository) SmartTasksSumForRange(ctx context.Context, user
 		WHERE user_id = $1
 		  AND day >= $2::date
 		  AND day <  $3::date
-	`, userID, start.UTC().Format("2006-01-02"), end.UTC().Format("2006-01-02")).Scan(&total)
+	`, userID, start.Format(time.DateOnly), end.Format(time.DateOnly)).Scan(&total)
 	if err == sql.ErrNoRows {
 		return 0, nil
 	}

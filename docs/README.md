@@ -1,32 +1,31 @@
-# Документация Pocketsecret
+# Документация «Карманного секретаря»
 
-Веб-приложение для планирования дня с интеграцией **Google Calendar**, ИИ-функциями (**OpenRouter**) и геймификацией (опыт, уровень). Репозиторий разделён на **backend** (Go, PostgreSQL, REST API) и **frontend** (React, TypeScript, Vite).
+Планировщик дня поверх Google Календаря. Человек пишет дело обычными словами — сервер понимает, находит свободное окно и записывает событие. Репозиторий: **backend** (Go, PostgreSQL) и **frontend** (React, TypeScript, Vite).
 
-## Оглавление
+| Документ | О чём |
+|----------|-------|
+| [architecture.md](./architecture.md) | Как всё устроено и почему: путь фразы от поля ввода до календаря |
+| [backend.md](./backend.md) | Пакеты сервера, кто от кого зависит, куда добавлять новое |
+| [frontend.md](./frontend.md) | Экраны, хранилища, дизайн-система «Карман», движение |
+| [api.md](./api.md) | HTTP API: маршруты, тела, ошибки |
+| [database.md](./database.md) | Таблицы и миграции |
+| [configuration.md](./configuration.md) | Настройки, локальный запуск, деплой |
+| [mechanics-and-security.md](./mechanics-and-security.md) | Правила продукта (опыт, лимиты, совет) и безопасность |
+| [spaces.md](./spaces.md) | Совместные пространства и предложения |
+| [growth.md](./growth.md) | Что делать дальше: масштабирование, мобильное приложение, долги |
 
-| Документ | Содержание |
-|----------|------------|
-| [architecture.md](./architecture.md) | Общая архитектура, потоки данных, внешние сервисы |
-| [backend.md](./backend.md) | Структура Go-кода, слои, маршруты, безопасность |
-| [frontend.md](./frontend.md) | React-приложение, маршрутизация, состояние, UI |
-| [database.md](./database.md) | Схема БД, миграции |
-| [configuration.md](./configuration.md) | Переменные окружения и локальный запуск |
-| [api.md](./api.md) | Сводка HTTP API для быстрой ориентации |
-| [mechanics-and-security.md](./mechanics-and-security.md) | **Механики** (XP, Pro, smart-task, совет, помидоро) и **безопасность** (токены, CORS, лимиты, файлы) |
-| [spaces-and-day-gauge.md](./spaces-and-day-gauge.md) | **Пространства** (collaboration, предложения, календарь, уведомления) и **«Ход дня»** на экране «Сегодня» |
+`architecture.xml` — схема draw.io, нарисованная до переработки; за актуальной картиной — architecture.md.
 
-## Быстрый старт для нового разработчика
+## С чего начать
 
-1. Прочитайте [architecture.md](./architecture.md) — картина целиком.
-2. Ознакомьтесь с [mechanics-and-security.md](./mechanics-and-security.md) — правила игры и угрозная модель.
-3. При работе с **пространствами** и виджетом **«Ход дня»** откройте [spaces-and-day-gauge.md](./spaces-and-day-gauge.md).
-4. Поднимите PostgreSQL и задайте `DATABASE_URL`; см. [configuration.md](./configuration.md).
-5. Запустите backend из каталога `backend`, frontend из `frontend` (прокси `/api` на бэкенд).
-6. Для календаря и умных задач настройте Google OAuth и при необходимости OpenRouter.
+1. [architecture.md](./architecture.md) — картина целиком, пять минут.
+2. Запустить сайт без сервера: `cd frontend && npm install && npm run dev:demo` — вымышленные данные, можно всё нажимать.
+3. Запустить с сервером — [configuration.md](./configuration.md).
 
 ## Термины
 
-- **Access token** — JWT в заголовке `Authorization: Bearer …`, короткоживущий.
-- **Refresh token** — JWT в HttpOnly-cookie `refresh_token`, обновляет сессию.
-- **Smart task** — запрос к LLM с последующим созданием событий в Google Calendar (с квотой для free-плана).
-- **Daily advice** — ежедневный совет на основе календаря, кэшируется по дню.
+- **Карман** — поле ввода внизу каждого экрана; из него «вылетают» дела.
+- **Быстрый разбор** — пакет `quickadd`: понимает фразу правилами, без сети и ИИ.
+- **Путь через ИИ** — сложные фразы («разложи подготовку на неделю»); расходует дневной лимит.
+- **Пространство** — общая комната, где люди предлагают друг другу дела.
+- **Access token** — JWT на 15 минут, живёт в памяти вкладки. **Refresh token** — JWT в HttpOnly-cookie.

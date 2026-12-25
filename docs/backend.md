@@ -1,95 +1,37 @@
 # Backend (Go)
 
-Модуль Go `pocketsecret` (см. `backend/go.mod`). Точка входа — `backend/main.go`.
+Модуль `pocketsecret`, Go 1.22+. Один процесс: HTTP API, фоновые задачи ИИ и Telegram-бот.
 
-## Структура каталогов
+## Пакеты
 
-| Путь | Назначение |
-|------|------------|
-| `main.go` | Инициализация БД, репозиториев, HTTP-маршрутов, запуск сервера на `127.0.0.1:$PORT`. |
-| `config/` | Загрузка конфигурации из переменных окружения (`config.Load()`). |
-| `handlers/` | HTTP-обработчики по доменам: auth, Google OAuth, календарь, smart-task, советы, бэклог, health. |
-| `middleware/` | `CORS`, `RequireAuth` (JWT access), rate limit для части auth-операций. |
-| `repository/` | Доступ к PostgreSQL (пользователи, Google, бэклог, квоты, советы, completions). |
-| `models/` | Доменные структуры (например `User`). |
-| `security/` | Хеширование паролей, выпуск и проверка JWT (access, refresh, OAuth state). |
-| `migrations/` | Встроенные SQL-миграции (`embed`), runner в `migrations/runner.go`. |
+| Путь | Что внутри |
+|------|-----------|
+| `main.go` | Запуск, `wire` — сборка зависимостей и все маршруты в одном месте, плавная остановка |
+| `quickadd/` | Разбор русских фраз: `Parse(text, now)`. Словари — `words.go`, порядок шагов — `parse.go`, признаки «не уверен» — `route.go`, прикидка длительности — `estimate.go` |
+| `planner/` | `Place(now, items, busy, prefs)` — свободные окна |
+| `gcal/` | Клиент Google Calendar: кэш токенов, повторы, вставка без дублей |
+| `llm/` | Клиент OpenAI-совместимого API: OpenRouter или свой сервер (`LLM_BASE_URL`) |
+| `assistant/` | Соединяет всё выше: `Add` — без ИИ, `Plan` — через модель |
+| `handlers/` | HTTP. `http.go` — общие ответы и ошибки, `tasks.go` — добавление дел, `jobs.go` — фоновые задачи ИИ, остальное по разделам |
+| `repository/` | SQL-запросы |
+| `security/` | Пароли, JWT, шифрование токенов Google |
+| `middleware/` | CORS, проверка токена, ограничение частоты, журнал медленных запросов |
+| `migrations/` | SQL-миграции, применяются при старте |
 
-## Слой HTTP
+## Как добавить новое
 
-Сервер использует `net/http` и `http.NewServeMux`. С Go 1.22+ для некоторых маршрутов заданы методы и параметры пути (`GET /api/calendar/events`, `DELETE /api/calendar/events/{id}`).
+- **Научить новой фразе.** Добавьте пример в `quickadd/testdata/corpus.json`, запустите `go test ./quickadd`, поправьте словарь или шаг разбора. Корпус — это договор: старые фразы не должны сломаться. `testdata/fresh.json` — измеритель: 200 фраз, составленных без знания правил. Его тест не требует ста процентов, но не даёт точности упасть.
+- **Новый маршрут.** Обработчик в `handlers/`, строка в `wire`. Ошибки — через `writeError(w, статус, код, "фраза для человека")`, неожиданные — через `fail`.
+- **Другая модель.** `OPENROUTER_MODEL`, а для своего сервера — `LLM_BASE_URL`.
 
-Обёртка цепочки:
+## Ошибки
 
-1. `middleware.CORS(cfg.AllowedOrigin, mux)` — разрешённый origin и credentials.
-2. Для защищённых маршрутов — `middleware.RequireAuth(tokens, handler)` — извлекает `UserID` из access JWT в контекст (`middleware.UserIDContextKey`).
+Любой ответ с ошибкой: `{"error": "код_для_программы", "detail": "Фраза для человека."}`. Подробности неожиданных ошибок остаются в журнале, клиент их не видит. Регистрация и вход по-прежнему отвечают простым текстом; клиент переводит его сам.
 
-## Аутентификация и профиль
+## Проверка
 
-- **Регистрация / логин**: пароль хешируется (`security`), пользователь создаётся/находится в `repository.UserRepository`, выдаётся пара токенов (`handlers.AuthHandler.respondWithSession`).
-- **Refresh**: читает cookie `refresh_token`, валидирует как refresh JWT, перевыпускает оба токена.
-- **Logout**: очищает cookie.
-- **PATCH /api/auth/me**: обновление профиля (имя, bio, персонализация, хронотип) — см. `handlers/profile.go`, валидация хронотипа через `handlers/persona.go` (`ValidChronotype`, подсказки для LLM).
-- **POST /api/auth/me/avatar**: загрузка файла в `cfg.UploadDir/avatars`, URL отдаётся в профиле.
-- **POST /api/auth/me/promo**: активация Pro по секретному коду (`PRO_PROMO_CODE`), с rate limit.
+```bash
+gofmt -l . && go vet ./... && go test -race ./...
+```
 
-Публичное представление пользователя в JSON формируется в `handlers/user_json.go` (в т.ч. `smart_tasks_today` для free).
-
-## Google OAuth
-
-`handlers/google.go`:
-
-- `GET /api/auth/google/start` — требует cookie refresh, выпускает `state` (JWT), редирект на Google.
-- `GET /api/auth/google/callback` — обмен code, сохранение refresh token Google в `user_google_calendar`.
-- `GET /api/auth/google/status` (с Bearer) — статус привязки для UI.
-
-Конфигурация OAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
-
-## Календарь и события
-
-`handlers/calendar_events.go`:
-
-- **GET /api/calendar/events** — события за интервал `timeMin`/`timeMax`, флаг `linked`, нормализация под фронт; объединение с локальными отметками «выполнено» из `calendar_event_completions`.
-- **DELETE** — удаление события в Google Calendar.
-- **POST …/complete** — проверка существования события в Google, запись completion, начисление XP (идемпотентно по `(user_id, google_event_id)`).
-
-## Умные задачи (LLM + Google)
-
-`handlers/smart_task.go` + `handlers/smart_task_jobs.go`:
-
-- POST принимает текст запроса и дату; при длительной обработке отвечает **202** с `job_id`.
-- Клиент опрашивает `GET /api/calendar/smart-task?job=…` (реализовано в том же `ServeHTTP` smart-task handler).
-- Хранилище job — in-memory (`smartTaskJobStore`).
-- Учёт дневной квоты: `repository.SmartTaskRepository`, для free-плана лимит из конфига.
-
-Системный промпт задаёт строгий JSON-выход для парсера и правила создания событий в календаре.
-
-## Ежедневный совет
-
-`handlers/daily_advice.go`:
-
-- Загружает события, строит сигнатуру для кэша, при необходимости вызывает OpenRouter.
-- Кэш в `user_daily_advice`; параметр refresh на GET может форсировать пересчёт.
-
-## Бэклог идей
-
-`handlers/backlog_ideas.go`:
-
-- CRUD стикеров в БД.
-- **POST …/schedule** — создание события в Google Calendar на выбранную дату (опционально время), без LLM.
-
-## Прочее
-
-- **GET /api/health** — проверка живости.
-- **Rate limiting**: см. `middleware/ratelimit.go`, используется в auth (и промо).
-
-## Зависимости (go.mod)
-
-- `github.com/lib/pq` — драйвер PostgreSQL.
-- `github.com/golang-jwt/jwt/v5` — JWT.
-- `golang.org/x/oauth2` и `google` — OAuth Google.
-- `golang.org/x/crypto` — пароли.
-
-Подробнее про переменные окружения — [configuration.md](./configuration.md).
-
-Детали механик (квоты, XP) и модель безопасности — [mechanics-and-security.md](./mechanics-and-security.md).
+Что покрыто: разбор фраз (корпус из 180 примеров, 200 независимых фраз и фаззинг), планировщик, повторы и идемпотентность Google-клиента, пути `assistant` с поддельными календарём и моделью, фоновые задачи, маршруты и права.

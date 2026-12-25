@@ -1,0 +1,203 @@
+.month {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-h) - 4.75rem - var(--dock-h));
+  min-height: 30rem;
+}
+
+.heads {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0.625rem 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.heads span {
+  padding-left: 0.625rem;
+}
+
+.cells {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--weeks), minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  background: var(--paper);
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.375rem 0.375rem 0.25rem;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  cursor: pointer;
+  transition: background-color var(--t-fade) ease-out;
+}
+
+.cell:nth-child(-n + 7) {
+  border-top: 0;
+}
+
+.cell:nth-child(7n + 1) {
+  border-left: 0;
+}
+
+.cell:hover {
+  background: var(--paper-2);
+}
+
+.cell[data-selected] {
+  background: var(--leaf-wash);
+}
+
+.cell[data-over] {
+  outline: 2px dashed var(--leaf);
+  outline-offset: -3px;
+}
+
+.outside .number,
+.outside .lines {
+  opacity: 0.45;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: 99px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell[data-today] .number {
+  background: var(--brass);
+  color: #1d1503;
+}
+
+.lines {
+  display: grid;
+  gap: 1px;
+  margin-top: 0.125rem;
+}
+
+.line {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 0.0625rem 0.25rem 0.0625rem 0.5rem;
+  border-radius: 4px;
+  background: linear-gradient(var(--tone), var(--tone)) 0 50% / 3px 70% no-repeat;
+  font-size: var(--fs-tiny);
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.line:hover {
+  background-color: color-mix(in oklab, var(--tone) var(--tone-mix), transparent);
+}
+
+.line time {
+  margin-right: 0.25rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.allDay {
+  background: color-mix(in oklab, var(--tone) calc(var(--tone-mix) + 8%), var(--paper));
+  font-weight: 600;
+}
+
+.done {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.more {
+  padding-left: 0.5rem;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.dots {
+  display: none;
+}
+
+/* На телефоне клетка — это число и точки, а дела выбранного дня идут списком ниже */
+@media (max-width: 760px) {
+  .month {
+    height: auto;
+    min-height: 0;
+  }
+
+  .heads {
+    padding: 0.25rem 0;
+    text-align: center;
+    font-size: 0.75rem;
+  }
+
+  .heads span {
+    padding: 0;
+  }
+
+  .cells {
+    grid-template-rows: none;
+    grid-auto-rows: 3.25rem;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .cell {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.1875rem;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .cell:hover,
+  .cell[data-selected] {
+    background: none;
+  }
+
+  .number {
+    min-width: 2.125rem;
+    height: 2.125rem;
+    padding: 0;
+  }
+
+  .cell[data-selected] .number {
+    background: var(--leaf);
+    color: var(--on-leaf);
+  }
+
+  .lines {
+    display: none;
+  }
+
+  .dots {
+    display: flex;
+    gap: 3px;
+    height: 5px;
+  }
+
+  .dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+
+  .dots i[data-done] {
+    opacity: 0.35;
+  }
+}
