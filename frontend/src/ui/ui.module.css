@@ -4,11 +4,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--s2);
-  min-height: 2.5rem;
-  padding: 0 var(--s4);
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
   border-radius: var(--r-m);
-  font-size: var(--fs-small);
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -41,7 +41,7 @@
 }
 
 .soft:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--paper-3), var(--ink) 7%);
+  background: color-mix(in oklab, var(--paper-3), var(--ink) 12%);
 }
 
 .quiet {
@@ -105,8 +105,8 @@
 }
 
 .label {
-  font-size: var(--fs-tiny);
-  font-weight: 500;
+  font-size: var(--fs-small);
+  font-weight: 600;
   color: var(--ink-2);
 }
 
@@ -114,7 +114,7 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: var(--r-m);
   background: var(--paper);
   /* Меньше 16px iPhone при фокусе увеличивает всю страницу */
@@ -124,7 +124,7 @@
 }
 
 .input:hover {
-  border-color: color-mix(in oklab, var(--line), var(--ink) 22%);
+  border-color: color-mix(in oklab, var(--line), var(--ink) 30%);
 }
 
 .input:focus-visible {
@@ -141,7 +141,7 @@
 select.input {
   appearance: none;
   padding-right: 2.25rem;
-  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237a897f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") right 0.75rem center no-repeat;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238b968d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") right 0.75rem center no-repeat;
 }
 
 textarea.input {
@@ -177,19 +177,18 @@ textarea.input {
   bottom: 3px;
   left: 3px;
   width: calc((100% - 6px) / var(--count));
-  border-radius: 7px;
-  background: var(--paper);
-  box-shadow: var(--lift-1);
+  border-radius: 9px;
+  background: var(--on-denim);
+  box-shadow: 0 2px 5px rgba(5, 18, 11, 0.35);
   transform: translateX(calc(100% * var(--index)));
   transition: transform var(--t-quick) var(--quick);
 }
 
 .segment {
   position: relative;
-  min-height: 2rem;
-  padding: 0 0.625rem;
-  font-size: var(--fs-small);
-  font-weight: 500;
+  min-height: 2.375rem;
+  padding: 0 0.875rem;
+  font: 700 1.25rem / 1 var(--display);
   color: var(--ink-2);
   border-radius: 7px;
   white-space: nowrap;
@@ -197,8 +196,7 @@ textarea.input {
 }
 
 .segment[aria-checked='true'] {
-  color: var(--ink);
-  font-weight: 600;
+  color: #17211b;
 }
 
 /* ── Фото ── */
@@ -209,10 +207,9 @@ textarea.input {
   height: var(--size, 2rem);
   border-radius: 50%;
   overflow: hidden;
-  background: var(--leaf-wash);
-  color: var(--leaf);
-  font-weight: 600;
-  font-size: calc(var(--size, 2rem) * 0.42);
+  background: var(--hue, var(--thread));
+  color: var(--card-ink);
+  font: 850 calc(var(--size, 2rem) * 0.6) / 1 var(--display);
   flex-shrink: 0;
 }
 

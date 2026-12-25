@@ -71,7 +71,8 @@ const Cell = memo(
             <li key={e.id}>
               <button
                 type="button"
-                className={cx(s.line, e.done && s.done, e.allDay && s.allDay)}
+                data-card
+                className={cx(s.line, e.done && s.done)}
                 style={{ '--tone': toneVar(e.tone) } as CSSProperties}
                 data-event={dayKey(e.start) === dayKeyValue ? e.id : undefined}
                 tabIndex={-1}

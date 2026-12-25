@@ -1,27 +1,46 @@
+/* Нашивка: кожа с тиснением, пришита по краю */
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
+  position: relative;
   justify-self: start;
-  color: var(--ink);
-  font: 650 1.0625rem / 1.1 var(--display);
-  letter-spacing: -0.01em;
+  display: inline-block;
+  padding: 0.4375rem 0.875rem 0.5rem;
+  border-radius: 5px;
+  background:
+    radial-gradient(120% 160% at 20% 0%, rgba(255, 220, 170, 0.35), transparent 55%),
+    linear-gradient(170deg, color-mix(in oklab, var(--leather), white 10%), color-mix(in oklab, var(--leather), black 14%));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.45),
+    inset 0 -1px 0 rgba(60, 25, 5, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+  color: var(--leather-ink);
+  font: 850 1.1875rem / 0.92 var(--display);
+  letter-spacing: 0.01em;
   text-decoration: none;
+  text-shadow: 0 1px 0 rgba(255, 210, 160, 0.4);
+  transform: rotate(-1.2deg);
+  transition: transform var(--t-quick) var(--quick);
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed color-mix(in oklab, #f2d9a8, transparent 25%);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.brand:hover {
+  transform: rotate(0);
 }
 
 .brand > span {
-  width: min-content;
-  overflow-wrap: normal; /* пока грузится шрифт, запасной шире: слово не должно рваться посередине */
+  display: block;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {
-  .brand img {
-    width: 30px;
-    height: 30px;
-  }
-
-  .brand > span {
-    width: auto;
-    font-size: 1rem;
+  .brand {
+    font-size: 1.0625rem;
   }
 }

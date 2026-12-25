@@ -1,9 +1,10 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { errorText } from '../api/client'
 import pocket from '../features/capture/Pocket.module.css'
+import { pocket as pocketStore } from '../features/capture/pocketStore'
 import { login, register } from '../features/session/session'
 import { springTiming } from '../motion/flip'
 import { prefersReducedMotion } from '../motion/spring'
@@ -63,51 +64,54 @@ export default function Auth() {
     <div className={s.page}>
       <PublicHeader />
       <main className={s.scene}>
-        <form ref={sheet} className={s.sheet} onSubmit={submit}>
-          <h1>{creating ? 'Новый аккаунт' : 'Вход'}</h1>
-          {invited ? <p className={s.lead}>Вас позвали в пространство. {creating ? 'Создайте аккаунт' : 'Войдите'} — и приглашение откроется.</p> : null}
-          {creating ? <TextField label="Как к вам обращаться" value={name} required minLength={2} maxLength={80} autoComplete="nickname" onChange={(e) => setName(e.target.value)} /> : null}
-          <TextField label="Почта" type="email" value={email} required autoComplete="email" inputMode="email" onChange={(e) => setEmail(e.target.value)} />
-          <div className={s.password}>
-            <TextField
-              label="Пароль"
-              type={visible ? 'text' : 'password'}
-              value={password}
-              required
-              minLength={8}
-              autoComplete={creating ? 'new-password' : 'current-password'}
-              hint={creating ? 'Не короче 8 символов' : undefined}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button type="button" aria-pressed={visible} aria-label="Показать пароль" title={visible ? 'Скрыть пароль' : 'Показать пароль'} onClick={() => setVisible((v) => !v)}>
-              {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-            </button>
-          </div>
-          {creating ? (
-            <div className={s.consents}>
-              <Consent>
-                Согласен с{' '}
-                <Link to="/privacy" target="_blank" rel="noreferrer">
-                  политикой конфиденциальности
-                </Link>
-              </Consent>
-              <Consent>
-                Согласен на{' '}
-                <Link to="/personal-data" target="_blank" rel="noreferrer">
-                  обработку персональных данных
-                </Link>
-              </Consent>
+        <div className={s.stack}>
+          <Waiting />
+          <form ref={sheet} className={s.sheet} data-paper onSubmit={submit}>
+            <h1>{creating ? 'Новый аккаунт' : 'Вход'}</h1>
+            {invited ? <p className={s.lead}>Вас позвали в пространство. {creating ? 'Создайте аккаунт' : 'Войдите'} — и приглашение откроется.</p> : null}
+            {creating ? <TextField label="Как к вам обращаться" value={name} required minLength={2} maxLength={80} autoComplete="nickname" onChange={(e) => setName(e.target.value)} /> : null}
+            <TextField label="Почта" type="email" value={email} required autoComplete="email" inputMode="email" onChange={(e) => setEmail(e.target.value)} />
+            <div className={s.password}>
+              <TextField
+                label="Пароль"
+                type={visible ? 'text' : 'password'}
+                value={password}
+                required
+                minLength={8}
+                autoComplete={creating ? 'new-password' : 'current-password'}
+                hint={creating ? 'Не короче 8 символов' : undefined}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button type="button" aria-pressed={visible} aria-label="Показать пароль" title={visible ? 'Скрыть пароль' : 'Показать пароль'} onClick={() => setVisible((v) => !v)}>
+                {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+              </button>
             </div>
-          ) : null}
-          {error ? (
-            <p className={s.error} role="alert">
-              {error}
-            </p>
-          ) : null}
-          <Button look="primary" type="submit" wide busy={busy} className={s.submit}>
-            {creating ? 'Создать аккаунт' : 'Войти'}
-          </Button>
-        </form>
+            {creating ? (
+              <div className={s.consents}>
+                <Consent>
+                  Согласен с{' '}
+                  <Link to="/privacy" target="_blank" rel="noreferrer">
+                    политикой конфиденциальности
+                  </Link>
+                </Consent>
+                <Consent>
+                  Согласен на{' '}
+                  <Link to="/personal-data" target="_blank" rel="noreferrer">
+                    обработку персональных данных
+                  </Link>
+                </Consent>
+              </div>
+            ) : null}
+            {error ? (
+              <p className={s.error} role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button look="primary" type="submit" wide busy={busy} className={s.submit}>
+              {creating ? 'Создать аккаунт' : 'Войти'}
+            </Button>
+          </form>
+        </div>
       </main>
       <div className={pocket.pocket}>
         <div className={cx(pocket.dock, s.dock)}>
@@ -127,3 +131,20 @@ const Consent = ({ children }: { children: ReactNode }) => (
     <span>{children}</span>
   </label>
 )
+
+const EXAMPLES = ['Созвон с Аней', 'Купить молоко', 'Вечером в кино']
+
+/** Из-за листка выглядывают карточки. Если человек уже записал дела на главной — это они: видно, что ничего не потерялось. */
+function Waiting() {
+  const [mine] = useState(() => pocketStore.get().text.split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 3))
+  const list = mine.length ? mine : EXAMPLES
+  return (
+    <ul className={s.waiting} aria-hidden={mine.length ? undefined : true} aria-label="Ваши дела">
+      {list.map((t, i) => (
+        <li key={i} data-card style={{ '--tone': `var(--tone-${[5, 11, 1][i]})`, '--i': i } as CSSProperties}>
+          {t}
+        </li>
+      ))}
+    </ul>
+  )
+}

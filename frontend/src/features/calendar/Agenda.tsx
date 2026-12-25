@@ -30,7 +30,7 @@ export function Agenda({ day }: { day: Date }) {
       {events.length ? (
         <ul ref={list} key={dayKey(day)} className={s.list}>
           {events.map((e) => (
-            <li key={e.id} data-flip={e.id} data-flip-enter="none" className={s.item} data-done={e.done || undefined} style={{ '--tone': toneVar(e.tone) } as CSSProperties}>
+            <li key={e.id} data-flip={e.id} data-flip-enter="none" data-card className={s.item} data-done={e.done || undefined} style={{ '--tone': toneVar(e.tone) } as CSSProperties}>
               <CheckButton event={e} disabled={isGhost(e)} />
               <button type="button" className={s.body} onClick={(ev) => editEvent(e.id, ev.currentTarget)}>
                 <span className={s.title}>{e.title}</span>

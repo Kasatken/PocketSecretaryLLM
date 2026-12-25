@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, t
 import { clock, clockOf, dayKey, duration, longDate, minutesOf, weekdayShort } from '../../lib/dates'
 import { useStore } from '../../lib/store'
 import { useNow } from '../../lib/useNow'
-import { sharedName } from '../../motion/viewTransition'
+import { flyingCard } from '../../motion/viewTransition'
 import { cx } from '../../ui'
 import { IDEA_MIME } from '../backlog/Backlog'
 import { ideaById, scheduleIdea } from '../backlog/store'
@@ -182,11 +182,12 @@ const DayColumn = memo(
 function Block({ placed, day, column, today, handlers, suppressClick }: { placed: Placed; day: Date; column: number; today: boolean; handlers: Handlers; suppressClick: { current: boolean } }) {
   const { event: e, column: lane, columns } = placed
   const { from, to } = slice(e, day)
-  const height = Math.max(((to - from) / 60) * HOUR_PX - 2, 17)
+  const height = Math.max(((to - from) / 60) * HOUR_PX - 2, 19)
   const own = dayKey(e.start) === dayKey(day)
-  const withTime = height >= 44 && !e.isBreak
+  // Время и так видно по сетке: сначала название, а время — если осталось место
+  const withTime = height >= 62 && !e.isBreak
   // Сколько целых строк названия помещается: половина строки читается хуже, чем многоточие.
-  const lines = Math.max(1, Math.floor((height - 6 - (withTime ? 16 : 0)) / 16))
+  const lines = Math.max(1, Math.floor((height - 8 - (withTime ? 17 : 0)) / 17))
   const label = `${e.title}, ${clock(e.start)}–${clock(e.end)}${e.done ? ', сделано' : ''}`
   return (
     <button
@@ -194,6 +195,7 @@ function Block({ placed, day, column, today, handlers, suppressClick }: { placed
       className={cx(s.block, e.isBreak && s.pause, e.done && s.done, isGhost(e) && s.ghost)}
       data-event={own ? e.id : undefined}
       data-block
+      data-card
       data-size={height < 24 ? 'xs' : height < 44 ? 's' : 'm'}
       style={
         {
@@ -203,7 +205,7 @@ function Block({ placed, day, column, today, handlers, suppressClick }: { placed
           left: `${(lane / columns) * 100}%`,
           width: `calc(${100 / columns}% - 3px)`,
           '--lines': lines,
-          viewTransitionName: today && own ? sharedName('ev', e.id) : undefined,
+          ...(today && own && !e.isBreak ? flyingCard(e.id, e.tone) : null),
         } as CSSProperties
       }
       aria-label={`${longDate(day)}. ${label}`}
@@ -238,7 +240,7 @@ function AllDayCell({ day }: { day: Date }) {
   return (
     <div>
       {events.map((e: CalEvent) => (
-        <button key={e.id} type="button" className={cx(s.chip, e.done && s.done)} style={{ '--tone': toneVar(e.tone) } as CSSProperties} data-event={dayKey(e.start) === dayKey(day) ? e.id : undefined} aria-label={`${longDate(day)}, весь день. ${e.title}`} title={e.title} onClick={(ev) => editEvent(e.id, ev.currentTarget)}>
+        <button key={e.id} type="button" data-card className={cx(s.chip, e.done && s.done)} style={{ '--tone': toneVar(e.tone) } as CSSProperties} data-event={dayKey(e.start) === dayKey(day) ? e.id : undefined} aria-label={`${longDate(day)}, весь день. ${e.title}`} title={e.title} onClick={(ev) => editEvent(e.id, ev.currentTarget)}>
           {e.title}
         </button>
       ))}

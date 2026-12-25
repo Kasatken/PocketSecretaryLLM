@@ -1,7 +1,7 @@
 .box {
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   border-radius: var(--r-m);
-  background: var(--brass-wash);
+  background: var(--paper-2);
   color: var(--brass-ink);
 }
 
@@ -18,7 +18,7 @@
   gap: 0.375rem;
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  font-weight: 600;
+  font-weight: 650;
   text-align: left;
 }
 

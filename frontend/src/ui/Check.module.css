@@ -1,17 +1,16 @@
-/* --under — поверхность под пуговицей: пуговица закрывает собой строчку */
+/* Пуговица на карточке. Нажали — застегнули: круг заливается чернилами, внутри прорисовывается галочка. */
 .check {
   position: relative;
   z-index: 1;
   justify-self: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.375rem;
+  height: 2.375rem;
   border-radius: 50%;
-  border: 2px solid var(--tone);
-  background: var(--under, var(--ground));
-  color: var(--paper);
+  border: 2.5px solid var(--ink);
+  background: transparent;
+  color: var(--ground);
   transition:
     background-color var(--t-fade) ease-out,
-    border-color var(--t-fade) ease-out,
     transform var(--t-press) ease-out;
 }
 
@@ -22,23 +21,20 @@
   inset: -0.625rem;
 }
 
-.check:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--tone) 22%, var(--under, var(--ground)));
-}
-
 .check:active:not(:disabled) {
-  transform: scale(0.86);
+  transform: scale(0.84);
 }
 
 .check:disabled {
   border-style: dashed;
+  opacity: 0.55;
 }
 
 .check svg {
   width: 100%;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: 3.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -47,12 +43,20 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   opacity: 0;
-  transition: stroke-dashoffset 260ms var(--ease-out) 60ms;
+  transition: stroke-dashoffset 220ms var(--ease-out) 40ms;
+}
+
+/* Навели — галочка намечена */
+@media (hover: hover) {
+  .check:hover:not(:disabled, [aria-checked='true']) path {
+    stroke: var(--ink);
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
 }
 
 .check[aria-checked='true'] {
-  background: var(--leaf);
-  border-color: var(--leaf);
+  background: var(--ink);
 }
 
 .check[aria-checked='true'] path {

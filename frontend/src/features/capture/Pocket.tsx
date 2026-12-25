@@ -8,13 +8,14 @@ import { flyFrom } from '../../motion/flip'
 import { prefersReducedMotion } from '../../motion/spring'
 import { useStore } from '../../lib/store'
 import { fromKey, plural, relativeDay } from '../../lib/dates'
-import { Button, IconButton, Spinner, cx } from '../../ui'
+import { Avatar, Button, IconButton, Spinner, cx } from '../../ui'
 import { toast, toastError } from '../../ui/toast'
 import { addIdeas } from '../backlog/store'
 import { discard, short } from '../calendar/actions'
 import { insertEvents } from '../calendar/store'
-import { useUser } from '../session/session'
+import { nameOf, useUser } from '../session/session'
 import { createTasks, parseText, planWithAi, type Draft, type Outcome, type Parsed, type Stage } from './capture'
+import { DoneTabs } from './DoneTabs'
 import { DraftRow, RemoveButton } from './DraftRow'
 import rows from './DraftRow.module.css'
 import { REASON_TEXT, complete, meaning } from './draft'
@@ -369,6 +370,7 @@ export function Pocket({ pending }: { pending: number }) {
         <div
           ref={paper}
           className={s.paper}
+          data-paper
           data-up={showPaper || undefined}
           data-spent={spent || undefined}
           // Нажатие на листок не должно уводить фокус из поля: иначе на телефоне прыгнет клавиатура.
@@ -380,6 +382,7 @@ export function Pocket({ pending }: { pending: number }) {
           {shown.current}
         </div>
 
+        <DoneTabs />
         <div className={s.dock} data-pocket>
           <nav className={s.tabs} aria-label="Разделы">
             <NavTab to="/app" icon={<Sun size={22} aria-hidden />} label="Сегодня" />
@@ -513,5 +516,5 @@ function Starters({ onPick }: { onPick: (text: string) => void }) {
 
 function ProfileGlyph() {
   const user = useUser()
-  return user?.avatar_url ? <img src={user.avatar_url} alt="" className={s.face} width={24} height={24} /> : <span className={s.face} aria-hidden>{(user?.display_name || user?.email || '?').charAt(0).toUpperCase()}</span>
+  return <Avatar name={nameOf(user)} src={user?.avatar_url} size={24} />
 }

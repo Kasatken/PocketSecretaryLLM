@@ -28,7 +28,7 @@ export function Slip({ proposal: p, author }: { proposal: Proposal; author: Face
   }
 
   return (
-    <li ref={ref} className={s.slip} data-flip={`p-${p.id}`} style={{ viewTransitionName: sharedName('slip', String(p.id)) }}>
+    <li ref={ref} className={s.slip} data-paper data-flip={`p-${p.id}`} style={{ viewTransitionName: sharedName('slip', String(p.id)) }}>
       <p className={s.from}>
         <Avatar name={author.name} src={author.avatar} size={24} />
         {author.name}

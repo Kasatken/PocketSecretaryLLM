@@ -66,6 +66,7 @@ export function Backlog({ limit, draggable = false }: { limit?: number; draggabl
             key={idea.id}
             data-flip={idea.id}
             className={s.idea}
+            data-card
             style={{ '--tone': toneVar(Number(idea.color_id) || 0) } as CSSProperties}
             draggable={draggable}
             onDragStart={(e: DragEvent) => {

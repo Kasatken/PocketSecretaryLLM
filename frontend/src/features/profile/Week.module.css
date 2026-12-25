@@ -36,36 +36,36 @@
 
 .bars li {
   display: grid;
-  grid-template-rows: 1.375rem 6rem auto;
+  grid-template-rows: 1.75rem 7rem auto;
   justify-items: center;
   text-align: center;
 }
 
 .count {
-  color: var(--ink-2);
-  font-size: var(--fs-small);
+  color: var(--ink);
+  font: 800 1.375rem / 1 var(--display);
   font-variant-numeric: tabular-nums;
 }
 
 .bar {
   align-self: end;
   width: 100%;
-  max-width: 2.25rem;
+  max-width: 3rem;
   height: max(3px, calc(100% * var(--h)));
-  border-radius: 5px 5px 2px 2px;
-  background: color-mix(in oklab, var(--leaf), var(--ground) 38%);
+  border-radius: 10px 10px 4px 4px;
+  background: var(--tone-10);
+  box-shadow: var(--lift-1);
   transform-origin: bottom;
   animation: grow var(--t-spring) var(--spring) calc(var(--i) * 40ms) backwards;
 }
 
 .best .bar {
-  background: var(--brass);
+  background: var(--tone-5);
 }
 
 .best .count,
 .best .day {
   color: var(--brass-ink);
-  font-weight: 650;
 }
 
 @keyframes grow {
@@ -76,13 +76,13 @@
 
 .day {
   padding-top: 0.375rem;
-  color: var(--ink-3);
-  font-size: var(--fs-tiny);
+  color: var(--ink-2);
+  font: 700 1.125rem / 1 var(--display);
 }
 
 .week h3 {
-  font: 600 1rem / 1.4 var(--text);
-  letter-spacing: 0;
+  margin-bottom: 0.375rem;
+  font: 800 1.5rem / 1 var(--display);
 }
 
 .next li {

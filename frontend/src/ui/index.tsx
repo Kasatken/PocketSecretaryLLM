@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
-import { useId, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import { initialOf } from '../features/session/session'
 import s from './ui.module.css'
@@ -138,10 +138,15 @@ export function Segmented<T extends string>({
   )
 }
 
+/** У каждого свой цвет, и он не меняется от экрана к экрану. */
+const toneOf = (name: string) => ([...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 7) + 1
+
 export function Avatar({ name, src, size = 32 }: { name: string; src?: string; size?: number }) {
+  // Фото не открылось (нет сети, удалили файл) — показываем букву, а не сломанную картинку.
+  const [broken, setBroken] = useState('')
   return (
-    <span className={s.avatar} style={{ '--size': `${size / 16}rem` } as CSSProperties} title={name}>
-      {src ? <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" /> : <span aria-hidden>{initialOf(name)}</span>}
+    <span className={s.avatar} style={{ '--size': `${size / 16}rem`, '--hue': `var(--tone-${toneOf(name)})` } as CSSProperties} title={name}>
+      {src && src !== broken ? <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setBroken(src)} /> : <span aria-hidden>{initialOf(name)}</span>}
     </span>
   )
 }

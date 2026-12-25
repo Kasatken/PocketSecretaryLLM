@@ -3,13 +3,13 @@ import type { CalEvent } from '../calendar/event'
 
 /** Строка дня: дело, свободное окно или отметка «сейчас». */
 export type Row =
-  | { kind: 'event'; event: CalEvent; state: 'done' | 'missed' | 'now' | 'next' }
+  | { kind: 'event'; event: CalEvent; state: 'missed' | 'now' | 'next' }
   | { kind: 'gap'; from: Date; to: Date; minutes: number }
   | { kind: 'now'; at: Date }
 
 export type Timeline = {
   allDay: CalEvent[]
-  /** Сделанное до «сейчас»: свёрнуто, чтобы день начинался с того, что впереди. */
+  /** Сделанное, в том числе раньше срока: оно уже в кармане, а не в списке. */
   done: CalEvent[]
   rows: Row[]
   /** Дела, которые ещё предстоят (без перерывов). */
@@ -26,9 +26,9 @@ const MIN_GAP = 30 * MINUTE
 export function buildTimeline(events: CalEvent[], now: Date, dayEnd: Date): Timeline {
   const allDay = events.filter((e) => e.allDay)
   const timed = events.filter((e) => !e.allDay)
-  const done = timed.filter((e) => e.done && e.end <= now)
+  const done = timed.filter((e) => e.done && !e.isBreak)
   // Прошедший перерыв никого не интересует: его не надо ни отмечать, ни переносить.
-  const visible = timed.filter((e) => !(e.done && e.end <= now) && !(e.isBreak && e.end <= now))
+  const visible = timed.filter((e) => !(e.isBreak && (e.done || e.end <= now)) && !(e.done && e.end <= now))
 
   const rows: Row[] = []
   let free = 0
@@ -55,7 +55,8 @@ export function buildTimeline(events: CalEvent[], now: Date, dayEnd: Date): Time
       mark()
       gap(event.start)
     }
-    rows.push({ kind: 'event', event, state: event.done ? 'done' : event.start <= now ? 'now' : 'next' })
+    // Время сделанного раньше срока в календаре всё ещё занято: окно его не захватывает.
+    if (!event.done) rows.push({ kind: 'event', event, state: event.start <= now ? 'now' : 'next' })
     if (event.start <= now) mark()
     if (event.end > busyUntil) busyUntil = event.end
   }

@@ -1,6 +1,7 @@
 import { ArrowUp, Plus } from 'lucide-react'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { Washes } from '../app/Washes'
 import { AppLink, useGo } from '../app/nav'
 import { toneVar } from '../features/calendar/event'
 import { DraftRow } from '../features/capture/DraftRow'
@@ -12,6 +13,7 @@ import { useKeyboardInset, useRise } from '../features/capture/usePaper'
 import slip from '../features/spaces/Slip.module.css'
 import { duration, longDate, fromKey } from '../lib/dates'
 import { leave, useFlip } from '../motion/flip'
+import { deal } from '../motion/pocket'
 import { Avatar, Button, cx } from '../ui'
 import { Check } from '../ui/Check'
 import { PublicHeader } from './PublicHeader'
@@ -40,7 +42,7 @@ export default function Landing() {
   }
 
   return (
-    <div className={s.page}>
+    <div className={cx(s.page, 'sewn-right')}>
       <PublicHeader>
         <AppLink to="/login" className={s.enter}>
           Войти
@@ -50,7 +52,9 @@ export default function Landing() {
       <main>
         <section className={s.hero}>
           <div className={s.pitch}>
-            <h1>Просто напишите дело. Оно само встанет в календарь.</h1>
+            <h1>
+              Просто напишите дело. <span>Оно само встанет в календарь.</span>
+            </h1>
             <p>Карманный секретарь понимает день, время и длительность, находит свободное окно и записывает дело в ваш Google Календарь.</p>
           </div>
           <div className={s.begin}>
@@ -103,6 +107,16 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className={s.part}>
+          <div>
+            <h2>Из какой ткани сшить ваш?</h2>
+            <p>Нажмите на образец — перекрасится весь сайт. Поменять ткань можно в любой момент.</p>
+          </div>
+          <div className={s.washes}>
+            <Washes />
+          </div>
+        </section>
+
         <section className={s.last}>
           <h2>Что нужно сделать завтра?</h2>
           <Button look="primary" className={s.cta} onClick={() => start(demo.showing ? '' : demo.text.trim())}>
@@ -141,16 +155,22 @@ function Day({ items, day }: { items: Item[]; day: string }) {
   const [done, setDone] = useState<Record<string, boolean>>({})
   const shown = onDay(items, day)
   useFlip(list, `${day}|${shown.map((i) => i.id).join()}`)
+  // Первое, что видит посетитель: день раскладывается из кармана.
+  useLayoutEffect(() => {
+    if (list.current) deal([...list.current.children] as HTMLElement[], 80)
+  }, [])
   return (
     <div className={s.day}>
       <h2>{day === tomorrow() ? 'Завтра' : longDate(fromKey(day))}</h2>
       <ol ref={list}>
         {shown.map((i) => (
-          <li key={i.id} data-item={i.id} data-flip={i.id} data-flip-enter="none" data-mine={i.mine || undefined} data-done={done[i.id] || undefined} style={{ '--tone': toneVar(i.tone), '--under': 'var(--paper)' } as CSSProperties}>
+          <li key={i.id} data-item={i.id} data-flip={i.id} data-flip-enter="none" data-mine={i.mine || undefined} data-done={done[i.id] || undefined} data-card style={{ '--tone': toneVar(i.tone) } as CSSProperties}>
             <time>{timeOf(i) || 'весь день'}</time>
+            <span className={s.what}>
+              <b>{i.title}</b>
+              {i.start < 0 ? null : <span>{duration(i.minutes)}</span>}
+            </span>
             <Check checked={Boolean(done[i.id])} label={`Сделано: ${i.title}`} onToggle={() => setDone((d) => ({ ...d, [i.id]: !d[i.id] }))} />
-            <span className={s.what}>{i.title}</span>
-            <span className={s.long}>{i.start < 0 ? '' : duration(i.minutes)}</span>
           </li>
         ))}
       </ol>
@@ -199,7 +219,7 @@ function DemoPocket({ demo, input, onStart }: PocketProps) {
 
   return (
     <div className={p.pocket} data-open data-active={focused || demo.showing || undefined} style={{ '--kb': `${kb}px` } as CSSProperties}>
-      <div ref={demo.paper} className={p.paper} data-up={up || undefined} data-spent={!up || undefined} aria-live="polite" onPointerDown={(e) => (e.target as HTMLElement).closest('input, select, button, a') || e.preventDefault()}>
+      <div ref={demo.paper} className={p.paper} data-paper data-up={up || undefined} data-spent={!up || undefined} aria-live="polite" onPointerDown={(e) => (e.target as HTMLElement).closest('input, select, button, a') || e.preventDefault()}>
         {shown.current}
       </div>
       <div className={p.dock} data-pocket>
@@ -257,7 +277,7 @@ function SampleSlip() {
       </div>
     )
   return (
-    <div ref={card} className={cx(slip.slip, s.slip)}>
+    <div ref={card} className={cx(slip.slip, s.slip)} data-paper>
       <p className={slip.from}>
         <Avatar name="Сергей" size={24} />
         Сергей, «Ремонт»

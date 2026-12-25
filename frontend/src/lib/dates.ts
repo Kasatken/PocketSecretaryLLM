@@ -91,6 +91,7 @@ export const dayMonth = (d: Date) => F.dayMonth.format(d)
 /** «25 дек.» → «25 дек» */
 export const dayMonthShort = (d: Date) => F.dayMonthShort.format(d).replace('.', '')
 /** «пт» */
+export const weekday = (d: Date) => F.weekday.format(d)
 export const weekdayShort = (d: Date) => F.weekdayShort.format(d)
 /** «Декабрь 2026» */
 export const monthTitle = (d: Date) => `${capitalize(F.month.format(d))} ${d.getFullYear()}`

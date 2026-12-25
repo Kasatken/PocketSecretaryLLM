@@ -1,66 +1,80 @@
 /*
  * Единственное место, где живут цвета, размеры и движение.
- * Материалы: бумага (--paper), джинса (--denim), строчка (--thread), латунь (--brass).
- * Компоненты используют только эти имена, поэтому тёмная тема — один блок ниже.
+ *
+ * Весь сайт — одна вещь с карманом. Поверхностей три, и каждая сама объявляет цвета текста и кнопок:
+ *   джинса (:root)      — фон экрана; цвет ткани человек выбирает сам (data-wash);
+ *   бумага ([data-paper]) — листок из кармана, окна, документы;
+ *   карточка ([data-card]) — дело: сплошной яркий цвет --tone, чёрный текст.
+ * Компоненты используют только имена, поэтому одна и та же кнопка верна на любой поверхности.
  */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Поверхности */
-  --ground: #edf1ea;
-  --paper: #fbfcf9;
-  --paper-2: #f2f5ef;
-  --paper-3: #e6ebe2;
-  --line: #dbe2d7;
-  --scrim: rgba(18, 28, 21, 0.38);
+  /* Ткань */
+  --ground: #184c35;
+  --ground-hi: #205f43;
+  --ground-lo: #0f3323;
+  --denim: #0e2b1d;
+  --denim-2: #173f2c;
+  --denim-3: #0a2015;
+  --thread: #d9f26b;
+  --on-thread: #17211b;
+  --on-denim: #f7f3e3;
+  --on-denim-2: #b9cfba;
 
-  /* Текст */
-  --ink: #1b2a20;
-  --ink-2: #4a5b50;
-  --ink-3: #5a6a60;
+  /* Поверх ткани */
+  --paper: rgba(8, 24, 16, 0.26);
+  --paper-2: rgba(8, 24, 16, 0.16);
+  --paper-3: rgba(8, 24, 16, 0.34);
+  --line: rgba(247, 243, 227, 0.2);
+  --scrim: rgba(6, 18, 12, 0.55);
+  --ink: #f7f3e3;
+  --ink-2: #dbe6d4;
+  --ink-3: #c9dac6;
 
-  /* Карман */
-  --denim: #1c3b28;
-  --denim-2: #26492f;
-  --denim-3: #142c1d;
-  --thread: #cfe08f;
-  --on-denim: #f1f6e8;
-  --on-denim-2: #b5c8b2;
+  /* След карточки, которую убрали в карман */
+  --trace: rgba(255, 255, 255, 0.09);
 
-  /* Акценты: зелёный — действие, латунь — «сейчас» и награды, красный — срочное */
-  --leaf: #2b6f2c;
-  --leaf-press: #225a23;
-  --on-leaf: #ffffff;
-  --leaf-wash: #e1ecdb;
-  --brass: #b5852b;
-  --brass-ink: #7d5a14;
-  --brass-wash: #f4ead2;
-  --alert: #b3392a;
-  --alert-wash: #f7e4df;
+  /* Действие — цвет нитки, латунь — «сейчас» и награды */
+  --leaf: var(--thread);
+  --leaf-press: color-mix(in oklab, var(--thread), white 35%);
+  --on-leaf: var(--on-thread);
+  --leaf-wash: color-mix(in oklab, var(--thread), transparent 86%);
+  --brass: #e2ab45;
+  --brass-ink: #f8d998;
+  --brass-wash: rgba(226, 171, 69, 0.16);
+  --alert: #ffbdae;
+  --alert-wash: rgba(255, 120, 95, 0.16);
 
-  /* Цвета событий: номера совпадают с colorId Google */
-  --tone-0: #2b6f2c;
-  --tone-1: #6577c0;
-  --tone-2: #3f8f69;
-  --tone-3: #8656b4;
-  --tone-4: #c95f55;
-  --tone-5: #b98a14;
-  --tone-6: #cb6526;
-  --tone-7: #2585a8;
-  --tone-8: #66716a;
-  --tone-9: #4059b0;
-  --tone-10: #2f7d4a;
-  --tone-11: #b3392a;
-  --tone-mix: 13%;
+  /* Карточки: номера совпадают с colorId Google. Текст на всех — --card-ink. */
+  --card-ink: #17211b;
+  --tone-0: #f4ecd2;
+  --tone-1: #b9bcff;
+  --tone-2: #93e3b9;
+  --tone-3: #dba6ff;
+  --tone-4: #ffa79c;
+  --tone-5: #ffd543;
+  --tone-6: #ff9345;
+  --tone-7: #66cdf5;
+  --tone-8: #cdd2c6;
+  --tone-9: #8ba6ff;
+  --tone-10: #5bd68a;
+  --tone-11: #ff7658;
 
-  /* Шрифты и размеры */
-  --display: 'Bitter', 'Georgia', serif;
-  --text: 'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fs-display: clamp(1.75rem, 1.35rem + 1.6vw, 2.375rem);
-  --fs-title: 1.375rem;
-  --fs-heading: 1.0625rem;
-  --fs-body: 1rem;
-  --fs-small: 0.9rem;
+  /* Кожаная нашивка */
+  --leather: #b9713a;
+  --leather-ink: #2b1305;
+
+  /* Шрифты. Узкий и тяжёлый — для заголовков и дел: длинные русские слова помещаются крупно. */
+  --display: 'Sofia Sans Extra Condensed', 'Arial Narrow', 'Roboto Condensed', Impact, sans-serif;
+  --text: 'Sofia Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-hero: clamp(4.25rem, 2.2rem + 8.4vw, 9rem);
+  --fs-display: clamp(2.75rem, 1.9rem + 3.4vw, 4.75rem);
+  --fs-title: 1.9rem;
+  --fs-card: 2.0625rem;
+  --fs-heading: 1.125rem;
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
   --fs-tiny: 0.8125rem;
 
   /* Отступы */
@@ -73,15 +87,19 @@
   --s7: 3rem;
   --s8: 4.5rem;
 
-  /* Скругления растут вместе с предметом: событие, кнопка, лист, карман */
-  --r-s: 6px;
-  --r-m: 10px;
-  --r-l: 18px;
-  --r-pocket: 26px;
+  /* Скругления растут вместе с предметом */
+  --r-s: 7px;
+  --r-m: 12px;
+  --r-l: 22px;
+  --r-pocket: 30px;
 
-  /* Тень есть только у того, что действительно приподнято */
-  --lift-1: 0 1px 2px rgba(27, 42, 32, 0.07), 0 8px 24px -12px rgba(27, 42, 32, 0.22);
-  --lift-2: 0 2px 6px rgba(27, 42, 32, 0.08), 0 28px 64px -24px rgba(27, 42, 32, 0.38);
+  /* Вещи лежат на ткани: ближняя тень плотная, дальняя мягкая */
+  --lift-1: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 2px 3px rgba(5, 18, 11, 0.28), 0 12px 22px -14px rgba(5, 18, 11, 0.6);
+  --lift-2: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 4px 8px rgba(5, 18, 11, 0.3), 0 36px 60px -24px rgba(5, 18, 11, 0.75);
+
+  /* Строчка: горизонтальная и вертикальная */
+  --stitch: repeating-linear-gradient(90deg, var(--thread) 0 9px, transparent 9px 15px);
+  --stitch-soft: repeating-linear-gradient(90deg, color-mix(in oklab, var(--thread), transparent 48%) 0 9px, transparent 9px 15px);
 
   /* Движение. Кривые посчитаны из физики пружины: response 0,36 с, затухание 1 (без отскока) и 0,78 (после броска). */
   --t-press: 110ms;
@@ -95,8 +113,12 @@
   --lively: var(--ease-out);
 
   /* Каркас */
-  --header-h: 4rem;
-  --dock-h: 5.25rem;
+  --page-w: 78rem;
+  /* Карман пришит под основной колонкой, а не по центру: как на настоящих джинсах */
+  --pocket-w: min(50rem, calc(100vw - 2rem));
+  --pocket-x: calc(50vw - var(--pocket-w) / 2);
+  --header-h: 4.75rem;
+  --dock-h: 5.75rem;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
@@ -108,48 +130,131 @@
   }
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
+/* ── Ткани ── */
+:root[data-wash='indigo'] {
+  --ground: #273c84;
+  --ground-hi: #324d9f;
+  --ground-lo: #1b2a62;
+  --denim: #131c44;
+  --denim-2: #1e2b61;
+  --denim-3: #0d1431;
+  --thread: #ffbd68;
+  --on-denim-2: #b9c4ea;
+  --ink-2: #d9dff3;
+  --ink-3: #c5cfee;
+  --paper: rgba(9, 14, 42, 0.28);
+  --paper-2: rgba(9, 14, 42, 0.17);
+  --paper-3: rgba(9, 14, 42, 0.36);
+  --scrim: rgba(8, 12, 34, 0.58);
+}
 
-  --ground: #101612;
-  --paper: #19211b;
-  --paper-2: #202a23;
-  --paper-3: #2a362d;
-  --line: #2c3930;
-  --scrim: rgba(4, 8, 5, 0.6);
+:root[data-wash='black'] {
+  --ground: #26292c;
+  --ground-hi: #34383c;
+  --ground-lo: #1b1d20;
+  --denim: #141618;
+  --denim-2: #24272a;
+  --denim-3: #0c0d0e;
+  --thread: #ff8a5b;
+  --on-denim-2: #b4b9bb;
+  --ink-2: #d2d4cf;
+  --ink-3: #b0b5b3;
+  --paper: rgba(0, 0, 0, 0.3);
+  --paper-2: rgba(0, 0, 0, 0.18);
+  --paper-3: rgba(0, 0, 0, 0.38);
+  --scrim: rgba(0, 0, 0, 0.62);
+}
 
-  --ink: #e8eee6;
-  --ink-2: #b0beb3;
-  --ink-3: #94a398;
+/* Небелёный хлопок — светлая ткань с индиговым карманом */
+:root[data-wash='ecru'] {
+  color-scheme: light;
+  --ground: #e7dfcb;
+  --ground-hi: #f2ecdd;
+  --ground-lo: #dcd3ba;
+  --denim: #22357a;
+  --denim-2: #30479a;
+  --denim-3: #182657;
+  --thread: #ffb454;
+  --on-denim-2: #b9c4ea;
+  --ink: #1b2130;
+  --ink-2: #454954;
+  --ink-3: #4f525b;
+  --line: rgba(27, 33, 48, 0.2);
+  --paper: rgba(255, 253, 245, 0.62);
+  --paper-2: rgba(255, 253, 245, 0.4);
+  --paper-3: rgba(27, 33, 48, 0.1);
+  --scrim: rgba(30, 28, 20, 0.42);
+  --leaf: #22357a;
+  --leaf-press: #30479a;
+  --on-leaf: #fff8e8;
+  --leaf-wash: rgba(34, 53, 122, 0.1);
+  --brass: #b87c1a;
+  --brass-ink: #6d4407;
+  --brass-wash: rgba(184, 124, 26, 0.16);
+  --alert: #9c2a15;
+  --alert-wash: rgba(166, 47, 25, 0.12);
+  --tone-0: #fffaf0;
+  --trace: rgba(27, 33, 48, 0.08);
+  --trace-ink: #4f525b;
+  --stitch: repeating-linear-gradient(90deg, #c9771b 0 9px, transparent 9px 15px);
+  --stitch-soft: repeating-linear-gradient(90deg, rgba(201, 119, 27, 0.5) 0 9px, transparent 9px 15px);
+}
 
-  --denim: #1f4430;
-  --denim-2: #2a553c;
-  --denim-3: #173523;
+/* ── Бумага ── */
+[data-paper] {
+  color-scheme: light;
+  --ground: #fbf8ec;
+  --paper: #ffffff;
+  --paper-2: #f5f1e2;
+  --paper-3: #ebe6d3;
+  --line: #ddd6bf;
+  --ink: #17211b;
+  --ink-2: #4b554d;
+  --ink-3: #626b63;
+  --leaf: var(--denim);
+  --leaf-press: var(--denim-2);
+  --on-leaf: var(--thread);
+  --leaf-wash: color-mix(in oklab, var(--denim), #fbf8ec 88%);
+  --brass: #b87c1a;
+  --brass-ink: #73490a;
+  --brass-wash: #f7e8c6;
+  --alert: #b0311a;
+  --alert-wash: #fbe1d9;
+  --stitch-soft: repeating-linear-gradient(90deg, var(--line) 0 9px, transparent 9px 15px);
+  background-color: var(--ground);
+  color: var(--ink);
+}
 
-  --leaf: #86c873;
-  --leaf-press: #9dd68c;
-  --on-leaf: #10200f;
-  --leaf-wash: #243526;
-  --brass: #d5a850;
-  --brass-ink: #e2bd72;
-  --brass-wash: #352d1a;
-  --alert: #ec8b78;
-  --alert-wash: #3b2420;
+/* ── Карточка дела ── */
+[data-card] {
+  color-scheme: light;
+  --ground: var(--tone);
+  --paper: color-mix(in oklab, var(--tone), white 52%);
+  --paper-2: color-mix(in oklab, var(--tone), white 30%);
+  --paper-3: color-mix(in oklab, var(--tone), var(--card-ink) 13%);
+  --line: color-mix(in oklab, var(--tone), var(--card-ink) 26%);
+  --ink: var(--card-ink);
+  --ink-2: color-mix(in oklab, var(--card-ink), var(--tone) 14%);
+  --ink-3: color-mix(in oklab, var(--card-ink), var(--tone) 22%);
+  --leaf: var(--card-ink);
+  --leaf-press: #2c3a31;
+  --on-leaf: var(--tone);
+  --leaf-wash: color-mix(in oklab, var(--tone), var(--card-ink) 10%);
+  --alert: var(--card-ink);
+  --alert-wash: color-mix(in oklab, var(--tone), var(--card-ink) 13%);
+  --brass-ink: var(--card-ink);
+  background-color: var(--tone);
+  color: var(--ink);
+}
 
-  --tone-0: #86c873;
-  --tone-1: #9aa8e6;
-  --tone-2: #74c09c;
-  --tone-3: #b991e0;
-  --tone-4: #ea968d;
-  --tone-5: #dcb64e;
-  --tone-6: #ea9a66;
-  --tone-7: #6cbcd8;
-  --tone-8: #a3aea7;
-  --tone-9: #8a9fea;
-  --tone-10: #74bf8d;
-  --tone-11: #ec8b78;
-  --tone-mix: 20%;
+@media (min-width: 1081px) {
+  .sewn-left {
+    --pocket-x: max(1.5rem, calc((100vw - var(--page-w)) / 2 + 1.5rem));
+  }
 
-  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
-  --lift-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 28px 64px -24px rgba(0, 0, 0, 0.85);
+  /* На главной карман — под образцом дня: дела поднимаются из него прямо вверх */
+  .sewn-right {
+    --pocket-w: 34rem;
+    --pocket-x: min(calc(100vw - var(--pocket-w) - 1.5rem), calc(50vw + var(--page-w) / 2 - var(--pocket-w) - 1.5rem));
+  }
 }

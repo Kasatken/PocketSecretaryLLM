@@ -7,8 +7,9 @@
 
 .xp {
   position: absolute;
-  color: var(--brass-ink);
-  font: 700 1.125rem / 1 var(--display);
+  color: var(--thread);
+  font: 900 2.25rem / 1 var(--display);
+  text-shadow: 0 2px 6px rgba(5, 18, 11, 0.6);
   animation: float 1.1s var(--ease-out) both;
 }
 
@@ -40,17 +41,17 @@
   gap: 0.25rem;
   padding: 1.25rem 2.25rem 1.375rem;
   border-radius: 16px;
-  background: var(--brass-wash);
-  color: var(--brass-ink);
-  outline: 2px dashed color-mix(in oklab, var(--brass), transparent 30%);
+  background: linear-gradient(170deg, color-mix(in oklab, var(--leather), white 12%), color-mix(in oklab, var(--leather), black 14%));
+  color: var(--leather-ink);
+  outline: 2px dashed #f2d9a8;
   outline-offset: -8px;
   box-shadow: var(--lift-2);
-  font-weight: 600;
+  font: 800 1.5rem / 1 var(--display);
   animation: patch 2.8s var(--lively) both;
 }
 
 .level strong {
-  font: 700 3.25rem / 1 var(--display);
+  font: 900 6rem / 0.85 var(--display);
 }
 
 @keyframes patch {

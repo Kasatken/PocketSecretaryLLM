@@ -19,12 +19,15 @@ export function Dialog({
   onClose,
   label,
   anchor,
+  morphs = false,
   children,
 }: {
   open: boolean
   onClose: (how?: 'escape') => void
   label: string
   anchor?: Anchor | null
+  /** Окно раскрывается из карточки (motion/viewTransition → morph): своё появление и уход ему не нужны. */
+  morphs?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -42,19 +45,24 @@ export function Dialog({
         const field = phone ? null : el.querySelector<HTMLElement>('[data-autofocus]')
         ;(field ?? el).focus({ preventScroll: true })
       }
-      if (anchor && !phone) placeNear(el, anchor)
+      if (anchor && !phone) (morphs ? placeOver : placeNear)(el, anchor)
       else el.style.removeProperty('left'), el.style.removeProperty('top')
       void el.offsetHeight // браузер должен увидеть начальное положение, иначе появления не будет
       el.dataset.state = 'open'
       return
     }
     el.dataset.state = 'closed'
+    if (morphs) {
+      if (el.open) el.close()
+      setMounted(false)
+      return
+    }
     const t = window.setTimeout(() => {
       el.close()
       setMounted(false)
     }, EXIT_MS)
     return () => window.clearTimeout(t)
-  }, [open, mounted, anchor, phone])
+  }, [open, mounted, anchor, phone, morphs])
 
   const drag = useDismissDrag(ref, onClose)
   const pressedOutside = useRef(false)
@@ -65,6 +73,7 @@ export function Dialog({
       ref={ref}
       className={cx(s.dialog, phone ? s.sheet : anchor ? s.popover : s.center)}
       data-state="closed"
+      data-morphs={morphs || undefined}
       tabIndex={-1}
       aria-label={label}
       onCancel={(e) => {
@@ -81,7 +90,9 @@ export function Dialog({
       }}
     >
       <div className={s.grip} aria-hidden {...drag} />
-      <div className={s.body}>{children}</div>
+      <div className={s.body} data-paper>
+        {children}
+      </div>
     </dialog>
   )
 }
@@ -89,6 +100,15 @@ export function Dialog({
 function isOutside(e: PointerEvent, el: HTMLElement): boolean {
   const r = el.getBoundingClientRect()
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+}
+
+/** Ставит окно туда, где лежала карточка: она раскрывается на своём месте. */
+function placeOver(el: HTMLDialogElement, a: Anchor) {
+  const edge = 16
+  const { offsetWidth: w, offsetHeight: h } = el
+  const within = (v: number, size: number, room: number) => Math.min(Math.max(v, edge), room - size - edge)
+  el.style.left = `${within((a.left + a.right - w) / 2, w, window.innerWidth)}px`
+  el.style.top = `${within((a.top + a.bottom - h) / 2, h, window.innerHeight)}px`
 }
 
 /** Ставит окно сбоку от предмета, а если не влезает — под или над ним. Точка роста смотрит на предмет. */

@@ -37,6 +37,12 @@ export function FocusCard({ suggestion }: { suggestion?: string }) {
         ? 'Большой перерыв'
         : 'Перерыв'
 
+  const action = t.running ? 'Пауза' : t.awaitingConfirmation ? (work ? 'Работать' : 'Отдыхать') : idle ? 'Начать' : 'Продолжить'
+  const press = () => {
+    if (!task && suggestion && work && !t.running) focusTask.set(suggestion)
+    toggleTimer()
+  }
+
   return (
     <section className={s.card} aria-labelledby={`${maskId}-h`} data-running={(t.running && work) || undefined}>
       <div className={s.head}>
@@ -47,19 +53,22 @@ export function FocusCard({ suggestion }: { suggestion?: string }) {
       </div>
 
       <div className={s.body}>
-        {/* Круг прошивается стежок за стежком, пока идёт время */}
-        <div className={s.dial}>
-          <svg viewBox="0 0 120 120" aria-hidden style={{ '--p': phaseProgress(t) } as CSSProperties}>
+        {/* Джинсовая пуговица: нажали — пошло время, а строчка вокруг прошивается стежок за стежком */}
+        <button type="button" className={s.dial} aria-label={action} onClick={press} data-pressed={t.running || undefined}>
+          <svg viewBox="0 0 160 160" aria-hidden style={{ '--p': phaseProgress(t) } as CSSProperties}>
             <mask id={maskId}>
-              <circle className={s.dialMask} cx="60" cy="60" r="54" pathLength={1} />
+              <circle className={s.dialMask} cx="80" cy="80" r="75" pathLength={1} />
             </mask>
-            <circle className={s.dialBase} cx="60" cy="60" r="54" pathLength={60} />
-            <circle className={s.dialFill} cx="60" cy="60" r="54" pathLength={60} mask={`url(#${maskId})`} data-rest={!work || undefined} />
+            <circle className={s.dialBase} cx="80" cy="80" r="75" pathLength={60} />
+            <circle className={s.dialFill} cx="80" cy="80" r="75" pathLength={60} mask={`url(#${maskId})`} data-rest={!work || undefined} />
           </svg>
-          <span className={s.clock} role="timer" aria-live="off">
-            {formatClock(t.remaining)}
+          <span className={s.brass}>
+            <span className={s.clock} role="timer" aria-live="off">
+              {formatClock(t.remaining)}
+            </span>
+            {t.running ? <Pause size={18} fill="currentColor" strokeWidth={0} aria-hidden /> : <Play size={18} fill="currentColor" strokeWidth={0} aria-hidden />}
           </span>
-        </div>
+        </button>
 
         <div className={s.side}>
           <input
@@ -70,24 +79,12 @@ export function FocusCard({ suggestion }: { suggestion?: string }) {
             aria-label="Над чем работаем"
             onChange={(e) => focusTask.set(e.target.value)}
           />
-          <p className={s.status}>{status}</p>
-          <div className={s.actions}>
-            <Button
-              look={t.running ? 'soft' : 'primary'}
-              onClick={() => {
-                if (!task && suggestion && work && !t.running) focusTask.set(suggestion)
-                toggleTimer()
-              }}
-            >
-              {t.running ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-              {t.running ? 'Пауза' : t.awaitingConfirmation ? (work ? 'Работать' : 'Отдыхать') : idle ? 'Начать' : 'Продолжить'}
+          <p className={s.status}>{idle ? 'Нажмите на пуговицу, и время пойдёт' : status}</p>
+          {idle ? null : (
+            <Button look="quiet" className={s.reset} onClick={resetTimer}>
+              Сбросить
             </Button>
-            {idle ? null : (
-              <Button look="quiet" onClick={resetTimer}>
-                Сбросить
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 

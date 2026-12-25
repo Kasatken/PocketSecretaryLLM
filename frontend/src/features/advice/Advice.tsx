@@ -30,7 +30,7 @@ export function Advice() {
   }, [])
 
   return (
-    <section className={s.advice} aria-labelledby="advice-h">
+    <section className={s.advice} data-paper aria-labelledby="advice-h">
       <div className={s.head}>
         <h2 id="advice-h">Совет дня</h2>
         <IconButton label="Другой совет" onClick={() => void load(true)} disabled={loading}>

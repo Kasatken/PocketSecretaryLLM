@@ -13,24 +13,75 @@
   padding: 1rem 1rem calc(var(--dock-h) + var(--safe-b) - 1rem);
 }
 
+.stack {
+  display: grid;
+  width: min(26rem, 100%);
+}
+
+.stack > * {
+  grid-area: 1 / 1;
+}
+
+/* Карточки за листком */
+.waiting {
+  position: relative;
+}
+
+.waiting li {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 21rem;
+  height: 15rem;
+  margin-left: -10.5rem;
+  padding: 1rem 1.375rem;
+  border-radius: var(--r-l);
+  box-shadow: var(--lift-2);
+  font: 850 2.25rem / 0.98 var(--display);
+  transform: translate(calc((var(--i) - 1) * 9.5rem), var(--rise)) rotate(calc((var(--i) - 1) * 9deg));
+  animation: fan 640ms var(--lively) calc(120ms + var(--i) * 70ms) backwards;
+}
+
+.waiting li:nth-child(1) {
+  --rise: -5rem;
+}
+
+.waiting li:nth-child(2) {
+  --rise: -8.25rem;
+}
+
+.waiting li:nth-child(3) {
+  --rise: -4.5rem;
+}
+
+.waiting li:only-child {
+  transform: translateY(-7rem) rotate(-3deg);
+}
+
+@keyframes fan {
+  from {
+    transform: translateY(16rem);
+  }
+}
+
 /* Низ листка всегда уходит за кромку кармана */
 .sheet {
+  position: relative;
   display: grid;
   gap: 1.125rem;
-  width: min(26rem, 100%);
   padding: 1.75rem 1.75rem 3rem;
-  border-radius: 20px 20px 0 0;
-  background: var(--paper);
+  border-radius: 26px 26px 0 0;
   box-shadow: var(--lift-2);
   view-transition-name: sheet;
 }
 
 .sheet h1 {
-  font-size: 1.75rem;
+  font-size: 3.25rem;
+  font-weight: 900;
 }
 
 .lead {
-  margin-top: -0.625rem;
+  margin-top: -0.75rem;
   color: var(--ink-2);
 }
 
@@ -40,7 +91,7 @@
 
 .password button {
   position: absolute;
-  top: 1.625rem;
+  top: 1.6875rem;
   right: 0.25rem;
   display: grid;
   place-items: center;
@@ -111,6 +162,13 @@
 }
 
 @media (max-width: 760px) {
+  .waiting li {
+    width: 15rem;
+    margin-left: -7.5rem;
+    font-size: 1.75rem;
+    transform: translate(calc((var(--i) - 1) * 4.25rem), calc(var(--rise) * 0.8)) rotate(calc((var(--i) - 1) * 8deg));
+  }
+
   .sheet {
     padding: 1.375rem 1.25rem 2.75rem;
   }

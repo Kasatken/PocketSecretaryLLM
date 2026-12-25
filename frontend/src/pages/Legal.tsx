@@ -7,7 +7,7 @@ export function Legal({ title, updated, children }: { title: string; updated: st
   return (
     <>
       <PublicHeader />
-      <article className={s.article}>
+      <article className={s.article} data-paper>
         <h1>{title}</h1>
         <p className={s.updated}>{updated}</p>
         {children}

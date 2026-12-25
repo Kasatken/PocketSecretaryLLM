@@ -8,18 +8,19 @@
 .main,
 .side {
   display: grid;
-  gap: 2.75rem;
+  gap: 3rem;
 }
 
 .page h2 {
-  font-size: var(--fs-title);
+  font-size: 2.25rem;
 }
 
 /* ── Кто вы ── */
 .identity {
   display: flex;
   align-items: flex-start;
-  gap: 1.5rem;
+  gap: 2rem;
+  padding: 0.75rem 0 0 0.625rem;
 }
 
 .photo {
@@ -27,6 +28,16 @@
   display: block;
   border-radius: 50%;
   cursor: pointer;
+}
+
+/* Фото пришито по кругу */
+.photo::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 2px dashed var(--leaf);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .photo input {
@@ -75,7 +86,9 @@ form.who {
 }
 
 .who h1 {
-  font-size: var(--fs-display);
+  font-size: clamp(3.25rem, 2rem + 5vw, 5.75rem);
+  font-weight: 900;
+  line-height: 0.85;
 }
 
 .email {
@@ -97,7 +110,7 @@ form.who {
   gap: 0.5rem;
 }
 
-/* ── Уровень ── */
+/* ── Уровень: молния застёгивается по мере дел ── */
 .level {
   display: flex;
   align-items: baseline;
@@ -112,16 +125,18 @@ form.who {
 
 .seam {
   position: relative;
-  height: 5px;
-  margin: 0.75rem 0 1.5rem;
-  background: repeating-linear-gradient(90deg, var(--line) 0 calc(10% - 8px), transparent calc(10% - 8px) 10%) 0 0 / calc(100% + 8px) 100% no-repeat;
-  border-radius: 3px;
+  height: 14px;
+  margin: 1.25rem 0 1.75rem;
+  border-radius: 7px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0 4px, transparent 4px 9px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 
 .seam span {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, var(--brass) 0 calc(10% - 8px), transparent calc(10% - 8px) 10%) 0 0 / calc(100% + 8px) 100% no-repeat;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg, #ffe6ac 0 4px, #8b5e13 4px 5px, var(--brass) 5px 8px, #6f480b 8px 9px);
   transition: clip-path 900ms var(--ease-out);
 }
 
@@ -140,11 +155,11 @@ form.who {
 .figures dt {
   color: var(--ink-2);
   font-size: var(--fs-small);
+  font-weight: 550;
 }
 
 .figures dd {
-  font: 650 1.75rem / 1.2 var(--display);
-  letter-spacing: -0.02em;
+  font: 900 4rem / 0.9 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -167,8 +182,7 @@ form.who {
   border-radius: var(--r-m);
   background: var(--leaf);
   color: var(--on-leaf);
-  font-size: var(--fs-small);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -220,7 +234,7 @@ form.who {
 
 .promo > :last-child {
   min-height: 2.75rem;
-  margin-top: 1.625rem;
+  margin-top: 1.6875rem;
 }
 
 .exit {

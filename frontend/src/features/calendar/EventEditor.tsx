@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link } from 'react-router-dom'
 import { DAY, MINUTE, addDays, atMinute, clock, clockOf, dayKey, fromKey, longDate } from '../../lib/dates'
 import { createStore, useStore } from '../../lib/store'
+import { stash } from '../../motion/pocket'
+import { morph } from '../../motion/viewTransition'
 import { Avatar, Button, cx, uiStyles } from '../../ui'
 import { Dialog, type Anchor } from '../../ui/Dialog'
 import { radioKeys } from '../../ui/radioKeys'
@@ -15,13 +17,40 @@ import s from './EventEditor.module.css'
 type Editing = { id: string; anchor: Anchor | null } | null
 const editing = createStore<Editing>(null)
 
-/** Открыть дело. el — на что нажали: окно вырастет из него. */
+const OPENED = 'dialog[data-morphs]'
+const cardOf = (id: string) => document.querySelector(`[data-event="${CSS.escape(id)}"]`)
+
+/** Открыть дело. el — на что нажали: карточка раскроется на своём месте. */
 export function editEvent(id: string, el: HTMLElement | null) {
   const r = el?.getBoundingClientRect()
-  editing.set({ id, anchor: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null })
+  const anchor = r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null
+  void morph(
+    () => el,
+    () => {
+      el?.setAttribute('data-lifted', '')
+      editing.set({ id, anchor })
+    },
+    () => document.querySelector(OPENED),
+  )
 }
 
-const close = () => editing.set(null)
+const putDown = () => {
+  document.querySelectorAll('[data-lifted]').forEach((el) => el.removeAttribute('data-lifted'))
+  editing.set(null)
+}
+
+/** Карточка складывается обратно туда, где лежит сейчас. */
+function close() {
+  const id = editing.get()?.id
+  if (id) void morph(() => document.querySelector(OPENED), putDown, () => cardOf(id))
+}
+
+/** Сделано: раскрытая карточка уходит прямо в карман, а не возвращается в день. */
+function pocketIt() {
+  const card = document.querySelector<HTMLElement>(`${OPENED} form`)
+  if (card) stash(card)
+  putDown()
+}
 
 /** Одно окно дела на всё приложение. */
 export function EventEditor() {
@@ -36,7 +65,7 @@ export function EventEditor() {
   if (open) escaped.current = false
   // Дело пропало (удалили в Google): забываем о нём, иначе окно откроется само, когда оно снова найдётся.
   useEffect(() => {
-    if (target && !live) close()
+    if (target && !live) putDown()
   }, [target, live])
   if (!last.current) return null
   const { event, anchor } = last.current
@@ -49,6 +78,7 @@ export function EventEditor() {
       }}
       label={`Дело «${event.title}»`}
       anchor={anchor}
+      morphs
     >
       <Editor key={event.id} event={event} open={open} escaped={escaped} />
     </Dialog>
@@ -118,7 +148,7 @@ function Editor({ event: e, open, escaped }: EditorProps) {
   }
 
   return (
-    <form className={s.editor} onSubmit={submit} style={{ '--tone': toneVar(e.tone) } as CSSProperties}>
+    <form className={s.editor} data-card onSubmit={submit} style={{ '--tone': toneVar(e.tone) } as CSSProperties}>
       <textarea
         className={s.title}
         value={title}
@@ -203,8 +233,9 @@ function Editor({ event: e, open, escaped }: EditorProps) {
                 look={e.done ? 'soft' : 'primary'}
                 onClick={(ev) => {
                   const r = ev.currentTarget.getBoundingClientRect()
+                  if (e.done) close()
+                  else pocketIt()
                   void setDone(e, !e.done, { x: r.left + r.width / 2, y: r.top })
-                  close()
                 }}
               >
                 {e.done ? <Undo2 size={16} aria-hidden /> : <Check size={16} strokeWidth={2.6} aria-hidden />}

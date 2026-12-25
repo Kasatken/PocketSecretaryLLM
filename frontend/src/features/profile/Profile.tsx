@@ -2,13 +2,13 @@ import { Camera } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ApiError, api, errorText } from '../../api/client'
-import { setTheme, useTheme, type ThemeChoice } from '../../app/theme'
+import { Washes } from '../../app/Washes'
 import { deviceTimezone, plural, pluralWord } from '../../lib/dates'
 import { CHRONOTYPE_OPTIONS } from '../../lib/chronotypes'
 import { squarePhoto } from '../../lib/photo'
 import { DEFAULT_TIMEZONE, TIMEZONE_OPTIONS, timezoneLabel } from '../../lib/timezones'
 import { useLoad } from '../../lib/useLoad'
-import { Avatar, Button, SelectField, Segmented, Skeleton, Spinner, TextArea, TextField, cx } from '../../ui'
+import { Avatar, Button, SelectField, Skeleton, Spinner, TextArea, TextField, cx } from '../../ui'
 import { toast, toastError } from '../../ui/toast'
 import { levelShare, xpToNext } from '../progress/celebrate'
 import { logout, nameOf, redeemPromo, updateProfile, uploadAvatar, useUser, type User } from '../session/session'
@@ -307,18 +307,11 @@ function Plan({ user }: { user: User }) {
 /** Лимит сбрасывается в полночь по UTC — показываем это местным временем. */
 const resetLabel = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
-const THEMES: { value: ThemeChoice; label: string }[] = [
-  { value: 'system', label: 'Системная' },
-  { value: 'light', label: 'Светлая' },
-  { value: 'dark', label: 'Тёмная' },
-]
-
 function Appearance() {
-  const theme = useTheme()
   return (
     <section aria-labelledby="theme-h" className={s.block}>
-      <h2 id="theme-h">Тема</h2>
-      <Segmented label="Тема" value={theme} options={THEMES} onChange={setTheme} />
+      <h2 id="theme-h">Ткань</h2>
+      <Washes />
     </section>
   )
 }

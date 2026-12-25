@@ -3,14 +3,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  height: var(--header-h);
-  padding: 0 max(1.5rem, calc((100% - 74rem) / 2 + 1.5rem));
+  position: relative;
+  z-index: 30;
+  height: calc(var(--header-h) - 0.75rem);
+  margin-bottom: 0.75rem;
+  padding: 0 max(1.5rem, calc((100% - var(--page-w)) / 2 + 1.5rem)) 0.25rem;
+  background:
+    var(--stitch-soft) 0 5px / 100% 1.5px no-repeat,
+    var(--stitch-soft) 0 calc(100% - 5px) / 100% 1.5px no-repeat,
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+    linear-gradient(color-mix(in oklab, var(--ground), white 4%), color-mix(in oklab, var(--ground), black 7%));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 10px 20px -12px rgba(5, 18, 11, 0.7);
   view-transition-name: header;
 }
 
 @media (max-width: 760px) {
   .header {
-    height: 3.5rem;
+    height: 3.75rem;
     padding: 0 1rem;
   }
 }

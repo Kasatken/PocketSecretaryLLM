@@ -1,9 +1,10 @@
-import { ChevronDown, Coffee, Plus } from 'lucide-react'
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
-import { MINUTE, addDays, atMinute, clock, dayKey, duration, longDate, minutesOf, plural, startOfDay } from '../../lib/dates'
+import { Plus } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
+import { MINUTE, addDays, atMinute, capitalize, clock, dayKey, dayMonth, duration, minutesOf, plural, startOfDay, weekday } from '../../lib/dates'
 import { useNow } from '../../lib/useNow'
 import { useFlip } from '../../motion/flip'
-import { sharedName } from '../../motion/viewTransition'
+import { deal, stash } from '../../motion/pocket'
+import { flyingCard } from '../../motion/viewTransition'
 import { Button, Empty, Skeleton, cx } from '../../ui'
 import { Advice } from '../advice/Advice'
 import { Backlog } from '../backlog/Backlog'
@@ -14,6 +15,7 @@ import { isGhost, minutesLong, toneVar, type CalEvent } from '../calendar/event'
 import { loadRange, useDay, useLink, useRange } from '../calendar/store'
 import { openPocket } from '../capture/pocketStore'
 import { FocusCard } from '../focus/FocusCard'
+import { doneShown, useDoneShown } from './doneStore'
 import { Leftovers } from './Leftovers'
 import { buildTimeline, type Row, type Timeline } from './timeline'
 import s from './Today.module.css'
@@ -35,7 +37,11 @@ export default function Today() {
     <div className={s.page}>
       <section className={s.day} aria-labelledby="today-h">
         <header className={s.head}>
-          <h1 id="today-h">{longDate(now)}</h1>
+          <h1 id="today-h">
+            {capitalize(weekday(now))}
+            <span className="visually-hidden">, </span>
+            <span className={s.date}>{dayMonth(now)}</span>
+          </h1>
           <p className={s.summary}>{missing ? 'Календарь не подключён' : ready ? summary(t, now) : <Skeleton width="14rem" height="1.25rem" />}</p>
         </header>
 
@@ -52,7 +58,7 @@ export default function Today() {
         ) : (
           <>
             <Leftovers key={key} today={today} free={t.rows.find((r) => r.kind === 'gap')} />
-            <Seam timeline={t} today={today} now={now} />
+            <Stack timeline={t} today={today} now={now} />
           </>
         )}
       </section>
@@ -76,14 +82,26 @@ function summary(t: Timeline, now: Date): string {
   return 'День свободен'
 }
 
-// ─── Шов дня ───────────────────────────────────────────────────────────────
+// ─── Стопка дня ────────────────────────────────────────────────────────────
 
-/** Дела нанизаны на строчку: до «сейчас» она прошита, после — только намечена. */
-function Seam({ timeline: t, today, now }: { timeline: Timeline; today: Date; now: Date }) {
-  const [showDone, setShowDone] = useState(false)
+/** Раскладываем карточки из кармана один раз за загрузку страницы: дальше они просто лежат на местах. */
+let dealt = false
+
+/** День — стопка карточек: каждая чуть перекрывает предыдущую, а свободное время — пустая прорезь, куда можно вложить дело. */
+function Stack({ timeline: t, today, now }: { timeline: Timeline; today: Date; now: Date }) {
+  const showDone = useDoneShown() && t.done.length > 0
   const list = useRef<HTMLOListElement>(null)
-  const nowIndex = t.rows.findIndex((r) => r.kind === 'now')
   useFlip(list, `${showDone}|${t.done.length}|${t.rows.map(rowKey).join()}`)
+
+  useLayoutEffect(() => {
+    if (dealt || !list.current) return
+    dealt = true
+    deal([...list.current.querySelectorAll<HTMLElement>('[data-card]')])
+  }, [])
+  useLayoutEffect(() => {
+    if (showDone && list.current) deal([...list.current.querySelectorAll<HTMLElement>('[data-state="done"]')].reverse(), 40)
+  }, [showDone])
+  useEffect(() => () => doneShown.set(false), [])
 
   return (
     <>
@@ -91,7 +109,7 @@ function Seam({ timeline: t, today, now }: { timeline: Timeline; today: Date; no
         <ul className={s.allDay} aria-label="Весь день">
           {t.allDay.map((e) => (
             <li key={e.id}>
-              <button type="button" className={s.allDayItem} data-event={e.id} data-done={e.done || undefined} style={{ '--tone': toneVar(e.tone) } as CSSProperties} onClick={(ev) => editEvent(e.id, ev.currentTarget)}>
+              <button type="button" data-card className={s.allDayItem} data-event={e.id} data-done={e.done || undefined} style={{ '--tone': toneVar(e.tone) } as CSSProperties} onClick={(ev) => editEvent(e.id, ev.currentTarget)}>
                 {e.title}
               </button>
             </li>
@@ -99,38 +117,25 @@ function Seam({ timeline: t, today, now }: { timeline: Timeline; today: Date; no
         </ul>
       ) : null}
 
-      <ol ref={list} className={s.seam}>
-        {t.done.length ? (
-          <li className={s.doneToggle} data-flip="done-toggle" data-past>
-            <button type="button" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
-              Сделано {t.done.length}
-              <ChevronDown size={16} aria-hidden />
-            </button>
-          </li>
-        ) : null}
-        {showDone ? t.done.map((e) => <EventRow key={e.id} event={e} state="done" past now={now} />) : null}
-        {t.rows.map((r, i) =>
+      <ol ref={list} className={s.stack}>
+        {showDone ? t.done.map((e) => <EventCard key={e.id} event={e} state="done" now={now} />) : null}
+        {t.rows.map((r) =>
           r.kind === 'event' ? (
-            <EventRow key={r.event.id} event={r.event} state={r.state} past={i < nowIndex} now={now} />
+            <EventCard key={r.event.id} event={r.event} state={r.state} now={now} />
           ) : r.kind === 'gap' ? (
             <li key={rowKey(r)} className={s.gap} data-flip={rowKey(r)}>
-              <time className={s.time}>{clock(r.from)}</time>
-              <button
-                type="button"
-                className={s.gapBody}
-                onClick={() => openPocket({ slot: { date: dayKey(today), time: clock(r.from), duration: r.minutes } })}
-              >
+              <button type="button" onClick={() => openPocket({ slot: { date: dayKey(today), time: clock(r.from), duration: r.minutes } })}>
+                <time className={s.time}>{clock(r.from)}</time>
                 {minutesOf(r.to) === DAY_END && r.minutes >= 60 ? `Свободно до конца дня` : `Свободно ${duration(r.minutes)}`}
                 <span className={s.gapAdd}>
-                  <Plus size={15} strokeWidth={2.4} aria-hidden />
+                  <Plus size={17} strokeWidth={3} aria-hidden />
                   Занять
                 </span>
               </button>
             </li>
           ) : (
             <li key="now" className={s.now} data-flip="now" aria-label={`Сейчас ${clock(r.at)}`}>
-              <time className={s.time}>{clock(r.at)}</time>
-              <span className={s.rivet} aria-hidden />
+              <time>{clock(r.at)}</time>
             </li>
           ),
         )}
@@ -144,53 +149,64 @@ function Seam({ timeline: t, today, now }: { timeline: Timeline; today: Date; no
 
 const rowKey = (r: Row) => (r.kind === 'event' ? r.event.id : r.kind === 'gap' ? `gap-${r.to.getTime()}` : 'now')
 
-function EventRow({ event: e, state, past, now }: { event: CalEvent; state: 'done' | 'missed' | 'now' | 'next'; past: boolean; now: Date }) {
+/** Длинное дело занимает больше места — но не настолько, чтобы вытеснить остальные. */
+const cardHeight = (minutes: number) => Math.round(Math.min(168, 62 + minutes * 0.62))
+
+function EventCard({ event: e, state, now }: { event: CalEvent; state: 'done' | 'missed' | 'now' | 'next'; now: Date }) {
+  const card = useRef<HTMLLIElement>(null)
   const ghost = isGhost(e)
   const left = Math.max(1, Math.round((e.end.getTime() - now.getTime()) / MINUTE))
   const tomorrow = () => {
     const start = addDays(e.start, 1)
     void moveEvent(e, start, new Date(start.getTime() + (e.end.getTime() - e.start.getTime())))
   }
+  const meta =
+    state === 'now'
+      ? `до ${clock(e.end)}, ещё ${duration(left)}`
+      : state === 'missed'
+        ? `закончилось в ${clock(e.end)}, не отмечено`
+        : `${duration(minutesLong(e))}${e.space ? `, ${e.space.author}, ${e.space.spaceName}` : ''}${ghost ? ' — ещё не в календаре' : ''}`
   return (
     <li
-      className={cx(s.event, e.isBreak && s.pause)}
+      ref={card}
+      className={cx(s.card, e.isBreak && s.pause, ghost && s.ghost)}
+      data-card
       data-flip={e.id}
+      data-flip-enter="none"
       data-event={e.id}
       data-state={state}
-      data-past={past || undefined}
-      style={{ '--tone': toneVar(e.tone), viewTransitionName: sharedName('ev', e.id) } as CSSProperties}
+      style={{ '--tone': toneVar(e.tone), '--h': `${cardHeight(minutesLong(e))}px`, ...(e.isBreak ? null : flyingCard(e.id, e.tone)) } as CSSProperties}
     >
-      <time className={s.time}>{clock(e.start)}</time>
-      {e.isBreak ? (
-        <span className={s.cup} aria-hidden>
-          <Coffee size={14} />
-        </span>
-      ) : (
-        <CheckButton event={e} disabled={ghost} />
-      )}
+      {state === 'now' ? <Seam share={(now.getTime() - e.start.getTime()) / (e.end.getTime() - e.start.getTime())} /> : null}
       <button type="button" className={s.body} onClick={(ev) => editEvent(e.id, ev.currentTarget.closest('li'))}>
-        <span className={s.title}>{e.title}</span>
-        {state === 'now' ? (
-          <span className={s.meta}>
-            до {clock(e.end)}, ещё {duration(left)}
-          </span>
-        ) : state === 'missed' ? (
-          <span className={s.meta}>закончилось в {clock(e.end)}, не отмечено</span>
-        ) : e.space ? (
-          <span className={s.meta}>
-            {e.space.author}, {e.space.spaceName}
-            {ghost ? ' — ещё не в календаре' : ''}
-          </span>
-        ) : null}
+        <time className={s.time}>{clock(e.start)}</time>
+        <span className={s.what}>
+          <span className={s.title}>{e.title}</span>
+          <span className={s.meta}>{meta}</span>
+        </span>
       </button>
-      {state === 'missed' && !ghost ? (
-        <Button look="quiet" className={s.move} onClick={tomorrow}>
+      {state === 'missed' && !ghost && !e.isBreak ? (
+        <Button className={s.move} onClick={tomorrow}>
           На завтра
         </Button>
-      ) : (
-        <span className={s.long}>{duration(minutesLong(e))}</span>
-      )}
+      ) : null}
+      {e.isBreak ? null : <CheckButton event={e} disabled={ghost} onDone={() => card.current && stash(card.current)} />}
     </li>
+  )
+}
+
+/** Карточку идущего дела обходит строчка: сколько прошито — столько и прошло. */
+function Seam({ share }: { share: number }) {
+  const id = useId()
+  const edge = { x: 6, y: 6, rx: 16, pathLength: 100, style: { width: 'calc(100% - 12px)', height: 'calc(100% - 12px)' } }
+  return (
+    <svg className={s.seam} aria-hidden>
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+        <rect {...edge} stroke="#fff" strokeWidth="6" fill="none" strokeDasharray={`${Math.min(100, Math.max(0, share * 100))} 100`} />
+      </mask>
+      <rect {...edge} pathLength={undefined} className={s.seamHint} />
+      <rect {...edge} pathLength={undefined} className={s.seamDone} mask={`url(#${id})`} />
+    </svg>
   )
 }
 
@@ -214,8 +230,8 @@ function Connect({ lost }: { lost: boolean }) {
 function Loading() {
   return (
     <div className={s.loading} aria-label="Календарь загружается">
-      {[70, 45, 60, 52].map((w) => (
-        <Skeleton key={w} width={`${w}%`} height="1.5rem" />
+      {[96, 120, 78, 104].map((h) => (
+        <Skeleton key={h} height={`${h}px`} />
       ))}
     </div>
   )

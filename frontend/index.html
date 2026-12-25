@@ -5,18 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Карманный секретарь</title>
     <meta name="description" content="Напишите дело обычными словами — оно само встанет в ваш Google Календарь." />
-    <meta name="theme-color" content="#edf1ea" />
+    <meta name="theme-color" content="#184c35" />
     <link rel="icon" type="image/png" href="/icons/favicon.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
-      // Тему ставим до первой отрисовки, иначе ночью экран вспыхнет белым.
+      // Ткань ставим до первой отрисовки, иначе экран мигнёт чужим цветом.
       try {
         var t = localStorage.getItem('theme')
-        document.documentElement.dataset.theme =
-          t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+        document.documentElement.dataset.wash = { indigo: 'indigo', black: 'black', dark: 'black', ecru: 'ecru', light: 'ecru' }[t] || 'forest'
       } catch (e) {
-        document.documentElement.dataset.theme = 'light'
+        document.documentElement.dataset.wash = 'forest'
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,7 +23,7 @@
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Bitter:wght@500..750&family=Golos+Text:wght@400..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600..900&family=Sofia+Sans:wght@400..800&display=swap"
       onload="this.onload=null;this.rel='stylesheet'"
     />
   </head>

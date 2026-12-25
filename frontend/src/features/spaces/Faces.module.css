@@ -11,7 +11,7 @@
 }
 
 .stack > * {
-  box-shadow: 0 0 0 2px var(--ground);
+  box-shadow: 0 0 0 2.5px var(--ground);
 }
 
 .stack > * + * {

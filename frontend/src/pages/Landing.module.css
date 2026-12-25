@@ -5,7 +5,7 @@
 
 .page main,
 .footer {
-  max-width: 74rem;
+  max-width: var(--page-w);
   margin: 0 auto;
   padding-inline: 1.5rem;
 }
@@ -16,7 +16,7 @@
   min-height: 2.75rem;
   padding: 0 0.5rem;
   color: var(--ink);
-  font-weight: 600;
+  font: 800 1.625rem / 1 var(--display);
   text-decoration: none;
 }
 
@@ -27,9 +27,9 @@
 /* ── Первый экран ── */
 .hero {
   display: grid;
-  grid-template: 'pitch day' auto 'begin day' 1fr / minmax(0, 1fr) minmax(0, 28rem);
-  gap: 2rem 4.5rem;
-  padding: clamp(1.5rem, 6vh, 4.5rem) 0 6rem;
+  grid-template: 'pitch day' auto 'begin day' 1fr / minmax(0, 1fr) minmax(0, 34rem);
+  gap: 2.25rem 4rem;
+  padding: clamp(1.25rem, 4vh, 3rem) 0 7rem;
 }
 
 .pitch {
@@ -37,18 +37,24 @@
 }
 
 .pitch h1 {
-  max-width: 17ch;
-  font-size: clamp(2.125rem, 1.2rem + 3.6vw, 3.75rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.06;
+  margin-left: -0.03em;
+  font-size: clamp(3.5rem, 1.7rem + 5.2vw, 6.5rem);
+  font-weight: 900;
+  line-height: 0.86;
+}
+
+/* Вторая мысль — цветом нитки: она про то, что произойдёт само */
+.pitch h1 span {
+  display: block;
+  color: var(--leaf);
 }
 
 .pitch p {
   max-width: 34rem;
-  margin-top: 1.25rem;
+  margin-top: 1.75rem;
   color: var(--ink-2);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
+  font-weight: 500;
 }
 
 .begin {
@@ -57,149 +63,164 @@
   flex-wrap: wrap;
   align-content: start;
   align-items: center;
-  gap: 0.75rem 1.25rem;
+  gap: 0.75rem 1.5rem;
 }
 
 .begin p {
   max-width: 17rem;
-  color: var(--ink-3);
-  font-size: var(--fs-small);
+  color: var(--ink-2);
 }
 
 .cta {
-  min-height: 3.25rem;
-  padding: 0 1.5rem;
-  border-radius: 13px;
-  font-size: 1.0625rem;
+  min-height: 4rem;
+  padding: 0 2rem 0.125rem;
+  border-radius: 18px;
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.45) inset,
+    0 5px 0 color-mix(in oklab, var(--leaf), black 38%),
+    0 18px 28px -12px rgba(5, 18, 11, 0.8);
+  font: 900 1.875rem / 1 var(--display);
 }
 
-/* ── Образец дня: лист из ежедневника ── */
+.cta:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.45) inset,
+    0 1px 0 color-mix(in oklab, var(--leaf), black 38%),
+    0 6px 10px -6px rgba(5, 18, 11, 0.8);
+}
+
+/* ── Образец дня: те же карточки, что и внутри ── */
 .day {
   grid-area: day;
   align-self: start;
-  padding: 1.375rem 1.5rem 1rem;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--lift-1);
 }
 
 .day h2 {
-  margin-bottom: 0.625rem;
-  font-size: 1.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 2.75rem;
 }
 
 .day li {
   position: relative;
   display: grid;
-  grid-template-columns: 3.25rem 2.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 3.125rem;
+  gap: 0.75rem;
+  min-height: 5.75rem;
+  padding: 0.5rem 1.125rem 1.125rem 1.25rem;
+  border-radius: var(--r-l);
+  box-shadow: var(--lift-1);
+}
+
+.day li + li {
+  margin-top: -0.875rem;
+}
+
+.day li:last-child {
+  padding-bottom: 0.5rem;
 }
 
 .day li::before {
   content: '';
   position: absolute;
-  left: calc(3.25rem + 1.375rem - 1px);
+  left: 5.5rem;
   top: 0;
   bottom: 0;
-  width: 2px;
-  background: repeating-linear-gradient(var(--line) 0 5px, transparent 5px 9px);
+  width: 4px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--ink), transparent 58%) 1.6px, transparent 2px) 0 0 / 4px 9px repeat-y;
 }
 
 .day time {
-  color: var(--ink-2);
-  font-size: var(--fs-small);
-  line-height: 1.2;
+  font: 750 1.625rem / 1 var(--display);
   font-variant-numeric: tabular-nums;
 }
 
 .what {
-  justify-self: start;
-  font-size: var(--fs-heading);
-  font-weight: 600;
-  line-height: 1.3;
-  background: linear-gradient(currentColor, currentColor) 0 58% / 0% 1.5px no-repeat;
-  transition:
-    background-size 320ms var(--ease-out),
-    color 320ms ease-out;
+  display: grid;
+  gap: 0.125rem;
 }
 
-.day li[data-done] .what {
-  color: var(--ink-3);
-  background-size: 100% 1.5px;
+.what b {
+  font: 850 1.875rem / 0.98 var(--display);
 }
 
-.day li[data-mine] .what {
-  color: var(--leaf);
-}
-
-.day li[data-mine][data-done] .what {
-  color: var(--ink-3);
-}
-
-.long {
-  padding-left: 0.75rem;
-  color: var(--ink-3);
+.what span {
   font-size: var(--fs-small);
-  white-space: nowrap;
+  font-weight: 550;
+}
+
+.day li[data-done] b {
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+}
+
+.day li[data-mine] {
+  box-shadow: var(--lift-2);
 }
 
 /* ── Объяснения: слева — мысль, справа — как это выглядит ── */
 .part {
   display: grid;
-  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-  gap: 1.5rem 4.5rem;
-  padding: 3.5rem 0;
-  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px) top / 100% 1.5px no-repeat;
+  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+  gap: 1.5rem 5rem;
+  padding: 5rem 0;
+  background: var(--stitch-soft) top / 100% 2px no-repeat;
 }
 
 .part h2,
 .last h2 {
-  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2rem);
-  letter-spacing: -0.018em;
+  font-size: clamp(2.75rem, 1.8rem + 3.4vw, 5rem);
+  font-weight: 900;
+  line-height: 0.88;
 }
 
 .part h2 + p {
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
   color: var(--ink-2);
+  font-size: 1.1875rem;
+}
+
+.phrases {
+  display: grid;
+  gap: 0.25rem;
 }
 
 .phrases button {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.25rem 1.5rem;
-  width: calc(100% + 2rem);
-  margin-inline: -1rem;
-  padding: 0.875rem 1rem;
-  border-radius: 14px;
+  gap: 0.375rem;
+  width: calc(100% + 2.5rem);
+  margin-inline: -1.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--r-l);
   text-align: left;
-  transition: background-color var(--t-fade) ease-out;
+  transition:
+    background-color var(--t-fade) ease-out,
+    transform var(--t-quick) var(--quick);
 }
 
 .phrases button:hover {
   background: var(--paper);
+  transform: translateX(8px);
 }
 
 .said {
-  font-size: 1.125rem;
-  font-weight: 500;
+  font: 800 2.375rem / 1.05 var(--display);
 }
 
 .said mark {
   color: inherit;
-  background: repeating-linear-gradient(90deg, var(--leaf) 0 5px, transparent 5px 8px) 0 100% / 100% 2px no-repeat;
+  background: repeating-linear-gradient(90deg, var(--leaf) 0 8px, transparent 8px 13px) 0 100% / 100% 3px no-repeat;
 }
 
 .got {
   color: var(--ink-2);
-  font-size: var(--fs-small);
 }
 
 .slip,
 .answered {
-  max-width: 24rem;
-  min-height: 11.75rem;
+  max-width: 26rem;
+  min-height: 13rem;
 }
 
 .answered {
@@ -207,6 +228,7 @@
   align-content: center;
   justify-items: start;
   gap: 0.5rem;
+  font-size: 1.1875rem;
 }
 
 .answered button {
@@ -216,22 +238,30 @@
 .prose {
   display: grid;
   gap: 1rem;
-  max-width: 36rem;
-  font-size: 1.125rem;
+  max-width: 38rem;
+  font-size: 1.25rem;
+}
+
+.washes {
+  max-width: 34rem;
+  align-self: center;
 }
 
 .last {
   display: grid;
   justify-items: start;
-  gap: 1.25rem;
-  padding: 3.5rem 0 5rem;
-  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px) top / 100% 1.5px no-repeat;
+  gap: 1.75rem;
+  padding: 5rem 0 7rem;
+  background: var(--stitch-soft) top / 100% 2px no-repeat;
+}
+
+.last h2 {
+  font-size: clamp(3.5rem, 1.6rem + 7vw, 8rem);
 }
 
 .last p {
   max-width: 32rem;
-  color: var(--ink-3);
-  font-size: var(--fs-small);
+  color: var(--ink-2);
 }
 
 .footer {
@@ -247,8 +277,9 @@
   color: var(--ink-2);
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1080px) {
   .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
     gap: 2rem 2.5rem;
   }
 }
@@ -262,40 +293,30 @@
 
   .hero {
     grid-template: 'pitch' auto 'day' auto 'begin' auto / minmax(0, 1fr);
-    gap: 1.375rem;
-    padding: 0.75rem 0 3rem;
+    gap: 1.75rem;
+    padding: 0.75rem 0 3.5rem;
   }
 
   .pitch p {
-    margin-top: 0.75rem;
-    font-size: 1rem;
-  }
-
-  .day {
-    align-self: auto;
-    padding: 1rem 1rem 0.5rem;
+    margin-top: 1rem;
+    font-size: 1.0625rem;
   }
 
   .day h2 {
-    margin-bottom: 0.25rem;
-    font-size: var(--fs-title);
-  }
-
-  .day li {
-    min-height: 2.875rem;
+    font-size: 2.25rem;
   }
 
   .part {
     grid-template-columns: minmax(0, 1fr);
-    padding: 2.25rem 0;
+    padding: 3rem 0;
   }
 
-  .phrases button {
-    grid-template-columns: minmax(0, 1fr);
+  .said {
+    font-size: 1.875rem;
   }
 
   .last {
-    padding: 2.25rem 0 3rem;
+    padding: 3rem 0 4rem;
   }
 
   .cta {

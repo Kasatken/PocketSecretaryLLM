@@ -6,13 +6,19 @@
   border: 0;
   padding: 0;
   color: var(--ink);
-  background: var(--paper);
+  background: #fbf8ec;
   box-shadow: var(--lift-2);
   overflow: hidden;
   opacity: 0;
   transition:
     transform var(--t-quick) var(--quick),
     opacity var(--t-fade) ease-out;
+}
+
+/* Раскрытую карточку ведёт переход экрана */
+.dialog[data-morphs],
+.dialog[data-morphs]::backdrop {
+  transition: none;
 }
 
 .dialog::backdrop {
@@ -53,7 +59,7 @@
 
 /* Рядом с предметом: растёт из того, на что нажали */
 .popover {
-  width: 21rem;
+  width: 23rem;
   max-height: min(34rem, calc(100dvh - 2rem));
   border-radius: var(--r-l);
   transform: scale(0.94);
@@ -63,8 +69,12 @@
   transform: none;
 }
 
-.popover::backdrop {
+.popover:not([data-morphs])::backdrop {
   background: transparent;
+}
+
+.popover[data-morphs] {
+  width: 27rem;
 }
 
 /* Телефон: любое окно — лист снизу, его можно смахнуть */
@@ -104,5 +114,5 @@
   width: 2.25rem;
   height: 0.25rem;
   border-radius: 99px;
-  background: var(--line);
+  background: rgba(23, 33, 27, 0.28);
 }

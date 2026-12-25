@@ -6,7 +6,7 @@
   margin-left: -0.3125rem;
   color: var(--ink-2);
   font-size: var(--fs-small);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -20,16 +20,20 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem 2rem;
-  margin-bottom: 2rem;
+  margin-bottom: 2.25rem;
 }
 
 .head h1 {
-  font-size: var(--fs-display);
+  margin-left: -0.02em;
+  font-size: clamp(3.5rem, 2rem + 6vw, 6.75rem);
+  font-weight: 900;
+  line-height: 0.85;
 }
 
 .head p {
-  margin-top: 0.375rem;
+  margin-top: 0.75rem;
   color: var(--ink-2);
+  font-weight: 500;
 }
 
 .buttons {
@@ -59,7 +63,7 @@
 .slips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .line {
@@ -71,17 +75,16 @@
 }
 
 .line + .line {
-  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px) top / 100% 1.5px no-repeat;
+  background: var(--stitch-soft) top / 100% 2px no-repeat;
 }
 
 .line h3 {
-  font: 600 var(--fs-heading) / 1.35 var(--text);
-  letter-spacing: 0;
+  font: 800 1.625rem / 1.05 var(--display);
 }
 
 .quiet h3 {
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .meta {

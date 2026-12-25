@@ -1,42 +1,55 @@
 import { createStore, useStore } from '../lib/store'
+import { transition } from '../motion/viewTransition'
 
-export type ThemeChoice = 'system' | 'light' | 'dark'
+/** Ткань, из которой сшит экран. Цвета каждой — в styles/tokens.css. */
+export type Wash = 'forest' | 'indigo' | 'black' | 'ecru'
+
+export const WASHES: { value: Wash; label: string; bar: string }[] = [
+  { value: 'forest', label: 'Лесная', bar: '#184c35' },
+  { value: 'indigo', label: 'Индиго', bar: '#273c84' },
+  { value: 'black', label: 'Чёрная', bar: '#26292c' },
+  { value: 'ecru', label: 'Небелёная', bar: '#e7dfcb' },
+]
 
 const KEY = 'theme'
-const system = window.matchMedia('(prefers-color-scheme: dark)')
+/** Прежние темы: у кого была тёмная или светлая, останется похожая. */
+const OLD: Record<string, Wash> = { dark: 'black', light: 'ecru' }
 
-function saved(): ThemeChoice {
+function saved(): Wash {
   try {
-    const t = localStorage.getItem(KEY)
-    return t === 'light' || t === 'dark' ? t : 'system'
+    const t = localStorage.getItem(KEY) ?? ''
+    return WASHES.find((w) => w.value === t)?.value ?? OLD[t] ?? 'forest'
   } catch {
-    return 'system'
+    return 'forest'
   }
 }
 
-const theme = createStore<ThemeChoice>(saved())
-export const useTheme = () => useStore(theme)
+const wash = createStore<Wash>(saved())
+export const useWash = () => useStore(wash)
 
-function apply() {
-  const choice = theme.get()
-  const dark = choice === 'dark' || (choice === 'system' && system.matches)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101612' : '#edf1ea')
+export function applyWash() {
+  const w = WASHES.find((x) => x.value === wash.get()) ?? WASHES[0]
+  document.documentElement.dataset.wash = w.value
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', w.bar)
 }
 
-export function setTheme(choice: ThemeChoice) {
-  theme.set(choice)
+/** Перекрашивает экран. at — откуда растекается новая краска. */
+export async function dye(next: Wash, at: { x: number; y: number }) {
+  if (next === wash.get()) return
   try {
-    if (choice === 'system') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, choice)
+    localStorage.setItem(KEY, next)
   } catch {
-    /* приватный режим: тема проживёт до закрытия вкладки */
+    /* приватный режим: ткань проживёт до закрытия вкладки */
   }
-  apply()
-}
-
-/** Следит за сменой темы в системе, пока выбрано «как в системе». */
-export function watchTheme() {
-  apply()
-  system.addEventListener('change', apply)
+  const root = document.documentElement
+  root.style.setProperty('--dye-x', `${at.x}px`)
+  root.style.setProperty('--dye-y', `${at.y}px`)
+  root.dataset.dyeing = ''
+  root.dataset.morph = '' // красится всё сразу, отдельных предметов в этом переходе нет
+  await transition(() => {
+    wash.set(next)
+    applyWash()
+  })
+  delete root.dataset.dyeing
+  delete root.dataset.morph
 }

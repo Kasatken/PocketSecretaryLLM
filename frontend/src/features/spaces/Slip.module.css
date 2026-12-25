@@ -3,28 +3,54 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 1rem 1.125rem;
-  border-radius: 14px;
-  background: var(--paper);
+  padding: 1.375rem 1.25rem 1.25rem;
+  border-radius: 4px 4px 18px 18px;
   box-shadow: var(--lift-1);
+  transition: transform var(--t-quick) var(--lively);
+}
+
+/* Пришит к ткани за верхний край */
+.slip::before {
+  content: '';
+  position: absolute;
+  inset: 7px 10px auto;
+  border-top: 2.5px dashed var(--denim-2);
+  opacity: 0.6;
+}
+
+/* Листки приколоты неровно, под рукой выравниваются */
+.slip:nth-child(odd) {
+  transform: rotate(-0.8deg);
+}
+
+.slip:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+
+.slip:hover,
+.slip:focus-within {
+  transform: rotate(0);
 }
 
 .from {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-top: 0.25rem;
   color: var(--ink-2);
   font-size: var(--fs-small);
+  font-weight: 600;
 }
 
 .slip h3 {
-  margin-top: 0.5rem;
-  font: 600 1.0625rem / 1.35 var(--text);
-  letter-spacing: 0;
+  margin-top: 0.625rem;
+  font: 850 1.875rem / 0.98 var(--display);
 }
 
 .when {
+  margin-top: 0.375rem;
   color: var(--ink-2);
+  font-weight: 600;
 }
 
 .clash {
@@ -50,4 +76,11 @@
   gap: 0.5rem;
   margin-top: auto;
   padding-top: 0.875rem;
+}
+
+/* «Ответить с комментарием» — в углу листка: рядом с двумя кнопками ему не хватает места */
+.actions > :nth-child(3) {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.625rem;
 }

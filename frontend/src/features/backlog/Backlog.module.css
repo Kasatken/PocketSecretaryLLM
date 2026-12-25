@@ -1,3 +1,29 @@
+/* Пятый карман — маленький, для того, что пока без времени */
+.backlog {
+  position: relative;
+  padding: 1.25rem 1.125rem 1.25rem;
+  border-radius: 6px 6px 26px 26px;
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(color-mix(in oklab, var(--ground), white 5%), color-mix(in oklab, var(--ground), black 14%));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 14px 24px -16px rgba(5, 18, 11, 0.8);
+}
+
+.backlog::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed color-mix(in oklab, var(--leaf), transparent 45%);
+  border-radius: 3px 3px 21px 21px;
+  pointer-events: none;
+}
+
+.backlog > * {
+  position: relative;
+}
+
 .backlog h2 {
   font-size: var(--fs-title);
 }
@@ -6,22 +32,21 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  margin: 0.25rem 0;
-  color: var(--ink-3);
+  gap: 0.5rem;
+  margin: 0.375rem 0 0.75rem;
+  color: var(--ink-2);
 }
 
 /* Подсказка видна, только пока пишут */
 .tip {
   position: absolute;
   top: 100%;
-  left: 1.75rem;
-  z-index: 1;
-  padding: 0.25rem 0.5rem;
-  margin-left: -0.5rem;
+  left: 1.25rem;
+  z-index: 2;
+  padding: 0.3125rem 0.625rem;
   border-radius: var(--r-s);
-  background: var(--ground);
-  color: var(--ink-3);
+  background: var(--denim-3);
+  color: var(--on-denim);
   font-size: var(--fs-tiny);
   opacity: 0;
   pointer-events: none;
@@ -37,50 +62,42 @@
   min-width: 0;
   min-height: 2.5rem;
   border: 0;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 2px dashed var(--line);
   background: none;
   color: var(--ink);
 }
 
 .add input:focus-visible {
   outline: none;
-  border-bottom: 1px dashed var(--leaf);
+  border-bottom: 2px dashed var(--leaf);
 }
 
 .add input::placeholder {
-  color: var(--ink-3);
+  color: var(--ink-2);
+  opacity: 1;
 }
 
 .list {
   display: grid;
+  gap: 0.375rem;
 }
 
+/* Те же карточки, что и в дне, только маленькие: их ещё не положили на место */
 .idea {
-  --row: color-mix(in oklab, var(--ground), var(--ink) 5%);
   position: relative;
   display: flex;
   align-items: center;
   min-height: 2.75rem;
-  padding-left: 0.875rem;
-  margin-inline: -0.375rem;
-  border-radius: var(--r-m);
-  transition: background-color var(--t-fade) ease-out;
+  border-radius: 12px;
+  box-shadow: var(--lift-1);
+  overflow: hidden;
+  transition: transform var(--t-quick) var(--quick);
 }
 
-.idea::before {
-  content: '';
-  position: absolute;
-  left: 0.375rem;
-  top: 0.875rem;
-  bottom: 0.875rem;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--tone);
-}
-
-.idea:hover,
-.idea:focus-within {
-  background: var(--row);
+@media (hover: hover) {
+  .idea:hover {
+    transform: translateX(-5px) rotate(-0.5deg);
+  }
 }
 
 .idea[draggable='true'] {
@@ -94,18 +111,21 @@
 .body {
   flex: 1;
   min-width: 0;
-  padding: 0.5rem 0.5rem 0.5rem 0.25rem;
-  line-height: 1.35;
+  padding: 0.5rem 0.75rem 0.5625rem 0.875rem;
+  font: 750 1.3125rem / 1 var(--display);
 }
 
 .tag {
   margin-left: 0.5rem;
-  color: var(--ink-3);
-  font-size: var(--fs-tiny);
+  font: 600 var(--fs-tiny) / 1 var(--text);
 }
 
 .acts {
   display: flex;
+}
+
+.acts button {
+  color: var(--ink);
 }
 
 /* С мышью кнопки появляются поверх конца строки: тексту достаётся вся ширина */
@@ -115,8 +135,7 @@
     inset: 0 0 0 auto;
     align-items: center;
     padding-left: 1.75rem;
-    border-radius: var(--r-m);
-    background: linear-gradient(90deg, transparent, var(--row) 1.5rem);
+    background: linear-gradient(90deg, transparent, var(--tone) 1.5rem);
     opacity: 0;
   }
 
@@ -127,7 +146,7 @@
 }
 
 .more {
-  margin-left: -0.5rem;
+  margin: 0.25rem 0 -0.25rem -0.5rem;
 }
 
 .empty {

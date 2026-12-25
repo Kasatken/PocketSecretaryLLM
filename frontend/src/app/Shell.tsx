@@ -25,7 +25,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useGoogleResult()
 
   return (
-    <div className={s.shell}>
+    <div className={cx(s.shell, 'sewn-left')}>
       <header className={s.header}>
         <Brand to="/app" />
         <Nav pending={waiting} />
@@ -34,7 +34,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Me />
         </div>
       </header>
-      <main className={s.main}>{children}</main>
+      <main className={cx(s.main, 'vt-screen')}>{children}</main>
       <Toasts />
       <Pocket pending={waiting} />
       <EventEditor />
@@ -46,7 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 const link = ({ isActive }: { isActive: boolean }) => cx(s.link, isActive && s.linkActive)
 
-/** Под активным разделом — строчка; при переходе шов пробегает к новому. */
+/** Активный раздел держит шлёвка — петля на поясе. При переходе она проезжает к новому. */
 function Nav({ pending }: { pending: number }) {
   const ref = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
@@ -56,9 +56,10 @@ function Nav({ pending }: { pending: number }) {
     if (!nav) return
     const place = () => {
       const active = nav.querySelector<HTMLElement>(`.${s.linkActive}`)
-      const width = nav.offsetWidth
-      nav.style.setProperty('--l', `${active ? active.offsetLeft : width / 2}px`)
-      nav.style.setProperty('--r', `${active ? width - active.offsetLeft - active.offsetWidth : width / 2}px`)
+      nav.toggleAttribute('data-worn', Boolean(active))
+      if (!active) return
+      nav.style.setProperty('--x', `${active.offsetLeft}px`)
+      nav.style.setProperty('--w', `${active.offsetWidth}px`)
     }
     place()
     const ro = new ResizeObserver(place)

@@ -1,6 +1,6 @@
 .stack {
   position: fixed;
-  left: 50%;
+  left: calc(var(--pocket-x) + var(--pocket-w) / 2);
   bottom: calc(var(--dock-h) + var(--safe-b) + 0.75rem);
   z-index: 60;
   display: grid;
@@ -18,10 +18,10 @@
   max-width: 34rem;
   padding: 0.375rem 0.375rem 0.375rem 1rem;
   border-radius: 14px;
-  background: var(--denim);
+  background: var(--denim-3);
   color: var(--on-denim);
   box-shadow: var(--lift-2);
-  font-size: var(--fs-small);
+  font-weight: 550;
   pointer-events: auto;
   animation: rise var(--t-spring) var(--spring);
 }
@@ -34,12 +34,8 @@
 }
 
 .error {
-  background: var(--alert);
+  background: #a62f19;
   color: #fff;
-}
-
-:root[data-theme='dark'] .error {
-  color: #1c0f0b;
 }
 
 .text {

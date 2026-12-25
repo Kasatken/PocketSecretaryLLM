@@ -48,3 +48,9 @@ test('пустой день и поздний вечер', () => {
   assert.equal(text(buildTimeline([], at(9), at(22)).rows), 'сейчас | окно 09:00–22:00')
   assert.equal(text(buildTimeline([], at(23), at(22)).rows), 'сейчас')
 })
+
+test('сделанное раньше срока уходит из списка, но его время остаётся занятым', () => {
+  const t = buildTimeline([ev('Отчёт', at(14), at(15), { done: true }), ev('Кино', at(19), at(21))], at(13), at(22))
+  assert.equal(text(t.rows), 'сейчас | окно 13:00–14:00 | окно 15:00–19:00 | Кино:next | окно 21:00–22:00')
+  assert.deepEqual(t.done.map((e) => e.title), ['Отчёт'])
+})
