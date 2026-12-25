@@ -24,6 +24,10 @@ func (s *scanner) bareDays() {
 	if s.hasDate() {
 		return
 	}
+	s.spokenDays()
+	if s.hasDate() {
+		return
+	}
 	found, left := false, false
 	for k := range s.t {
 		n, ok := s.lonelyNumber(k)
@@ -52,6 +56,25 @@ func (s *scanner) bareDays() {
 	// «28 зал 29 врач» без запятой: один день поняли, а второе такое же число осталось — значит, поняли не всё
 	s.unsure = s.unsure || found && left
 	slices.SortStableFunc(s.facts, func(a, b fact) int { return a.from - b.from })
+}
+
+// spokenDays — «отметим тридцатого новый год», «встречаемся пятого у Пети»: так дни называют вслух и при диктовке.
+func (s *scanner) spokenDays() {
+	for k := range s.t {
+		n, next, neuter, ok := s.dayOrdinal(k)
+		if !ok || neuter || s.taken(k) || has(prepositions, s.w(k-1)) || s.counted(next) {
+			continue
+		}
+		// «пятого ребёнка», «второго шанса»: небольшие числа — день, только если рядом событие или «едем»
+		if n <= 12 && !s.aboutEvent(k) && !hasStem(s.w(k-1), goingStems) && !hasStem(s.w(next), goingStems) {
+			continue
+		}
+		if date, ok := s.dayOfMonth(n); ok {
+			s.add(fact{mark: markDate, date: date}, k, next-k)
+			slices.SortStableFunc(s.facts, func(a, b fact) int { return a.from - b.from })
+			return
+		}
+	}
 }
 
 // lonelyNumber — свободное число от 1 до 31, которое ни к чему не приклеено: не «30-летие», не «30%», не «№30».

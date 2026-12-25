@@ -502,7 +502,9 @@ function AskNumber({ text, ask, onAnswer, onPlain, busy }: { text: string; ask: 
   const hour = Number(n) < 24
   return (
     <div className={s.ask} role="group" aria-label={`Что значит ${n}`}>
-      <p>{n} — это</p>
+      <p>
+        <b>{n}</b> это
+      </p>
       {/* Первым — более вероятное: «ужин 19» чаще про семь вечера, а «купить подарки 30» часом быть не может */}
       {hour ? (
         <Button look="primary" onClick={() => onAnswer(`${text.slice(0, ask.from)}в ${text.slice(ask.from)}`)}>

@@ -193,7 +193,19 @@
 }
 
 .ask p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-right: 0.25rem;
+  font-weight: 600;
+}
+
+/* Само число — кусочком карточки, о которой спрашиваем */
+.ask b {
+  padding: 0.375rem 0.625rem 0.4375rem;
+  border-radius: 10px;
+  background: var(--tone-5);
+  color: var(--card-ink);
   font: 850 1.625rem / 1 var(--display);
 }
 
