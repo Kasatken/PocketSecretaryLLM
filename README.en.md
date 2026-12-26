@@ -13,6 +13,8 @@
   <img src="https://img.shields.io/badge/Flutter-02569b?logo=flutter" alt="Flutter">
 </p>
 
+<h3 align="center"><a href="https://kasatken.github.io/PocketSecretaryLLM/">Open the live demo</a></h3>
+
 <p align="center"><a href="README.md">Русский</a> · <b>English</b></p>
 
 ![Typing "call with Anya tomorrow at 15 for half an hour" in Russian: the app shows the parsed task live and adds it](docs/img/demo.webp)
@@ -58,7 +60,9 @@ Reproduce the numbers and charts with `make metrics`.
 
 ## Try it
 
-You only need Node.js 20+. The demo needs no server, keys or Google account. It runs the same Go parser compiled to WebAssembly.
+[The demo runs in your browser](https://kasatken.github.io/PocketSecretaryLLM/), nothing to install. The interface is in Russian. Try `завтра в 15 созвон на полчаса`.
+
+To run it locally you only need Node.js 20+. The demo needs no server, keys or Google account. It runs the same Go parser compiled to WebAssembly.
 
 ```bash
 git clone https://github.com/Kasatken/PocketSecretaryLLM.git
@@ -66,7 +70,7 @@ cd PocketSecretaryLLM
 make demo
 ```
 
-Open http://localhost:5173. The interface is in Russian. Try `завтра в 15 созвон на полчаса`.
+Open http://localhost:5173.
 
 To run it with the server, see [docs/configuration.md](docs/configuration.md) (in Russian).
 
@@ -80,7 +84,7 @@ To run it with the server, see [docs/configuration.md](docs/configuration.md) (i
 
 ## Status
 
-There is no public server at the moment, the demo shows the whole interface. Known limits: no email confirmation or password reset, recurring tasks go through the model, the rules understand Russian only. The HTTP and SQL layers have little test coverage, the core logic has 80–91%.
+There is no public server at the moment, the [demo](https://kasatken.github.io/PocketSecretaryLLM/) shows the interface. Known limits: no email confirmation or password reset, recurring tasks go through the model, the rules understand Russian only. The HTTP and SQL layers have little test coverage, the core logic has 80–91%.
 
 ## Author
 
