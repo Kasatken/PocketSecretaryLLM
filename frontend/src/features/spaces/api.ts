@@ -70,4 +70,4 @@ export const createProposal = (id: number, body: { assignee_id: number; title: s
 export const respond = (id: number, proposalId: number, status: 'accepted' | 'declined', note = '') =>
   api<Answer>(`/spaces/${id}/proposals/${proposalId}/respond`, { method: 'POST', body: { status, assignee_note: note } })
 
-export const inviteUrl = (token: string) => `${window.location.origin}/spaces?token=${encodeURIComponent(token)}`
+export const inviteUrl = (token: string) => `${window.location.origin}${import.meta.env.BASE_URL}spaces?token=${encodeURIComponent(token)}`

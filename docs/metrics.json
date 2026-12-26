@@ -1,0 +1,48 @@
+{
+  "scores": {
+    "corpus": {
+      "simple": 140,
+      "right": 140,
+      "asked": 0,
+      "wrong": 0,
+      "complex": 40,
+      "passed_to_ai": 40,
+      "taken_without_ai": 0
+    },
+    "fresh": {
+      "simple": 160,
+      "right": 141,
+      "asked": 11,
+      "wrong": 8,
+      "complex": 40,
+      "passed_to_ai": 38,
+      "taken_without_ai": 2
+    }
+  },
+  "speed": {
+    "go": "go1.26.6",
+    "histogram_2us": {
+      "10": 83,
+      "12": 52,
+      "14": 23,
+      "16": 14,
+      "18": 7,
+      "2": 4,
+      "20": 7,
+      "22": 4,
+      "24": 2,
+      "26": 1,
+      "28": 1,
+      "30": 2,
+      "32": 1,
+      "4": 28,
+      "6": 75,
+      "8": 76
+    },
+    "max_us": 33.5,
+    "median_us": 10.1,
+    "p95_us": 18.9,
+    "phrases": 380,
+    "platform": "darwin/arm64"
+  }
+}

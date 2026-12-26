@@ -129,7 +129,7 @@ func TestCorpus(t *testing.T) {
 // Не все расхождения — ошибки: «починить табуретку и смазать замок» мы оставляем одним делом.
 // Тест не даёт точности упасть: стало лучше — поднимите порог.
 func TestFreshCorpus(t *testing.T) {
-	const wantRight, maxSilent, maxTaken = 138, 8, 2
+	const wantRight, maxSilent, maxTaken = 141, 8, 2
 	right, silent, taken := 0, 0, 0
 	for _, c := range loadCases(t, "testdata/fresh.json") {
 		res := Parse(c.Text, testNow)

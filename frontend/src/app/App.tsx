@@ -11,7 +11,7 @@ import { Auth, Calendar, Landing, PersonalData, Privacy, Profile, Space, Spaces,
 export function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Guest><Landing /></Guest>} />

@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     if (!this.state.failed) return this.props.children
     return (
       <main style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh', padding: '1.5rem' }}>
-        <Empty title="Экран не открылся" action={<Button look="primary" onClick={() => window.location.assign('/app')}>Обновить</Button>}>
+        <Empty title="Экран не открылся" action={<Button look="primary" onClick={() => window.location.assign(`${import.meta.env.BASE_URL}app`)}>Обновить</Button>}>
           Дела целы: они хранятся в вашем Google Календаре.
         </Empty>
       </main>
