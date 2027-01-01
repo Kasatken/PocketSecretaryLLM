@@ -28,8 +28,11 @@ import (
 
 func main() {
 	cfg := config.Load()
-	if cfg.JWTAccessSecret == "dev-access-secret" || cfg.JWTRefreshSecret == "dev-refresh-secret" {
-		log.Fatal("FATAL: JWT_ACCESS_SECRET и JWT_REFRESH_SECRET установлены в небезопасные значения по умолчанию. Задайте реальные секреты в переменных окружения.")
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("FATAL: %v", err)
+	}
+	if len(cfg.TokenEncryptionKey) == 0 {
+		log.Printf("WARNING: TOKEN_ENCRYPTION_KEY не задан — токены Google хранятся открыто. Годится только для локального запуска")
 	}
 	db := openDB(cfg.DatabaseURL, cfg.DBMaxConns)
 	defer db.Close()
@@ -86,8 +89,8 @@ func wire(ctx context.Context, mux *http.ServeMux, cfg config.Config, db *sql.DB
 	model := llm.New(llm.Options{Key: cfg.OpenRouterAPIKey, BaseURL: cfg.LLMBaseURL, Referer: cfg.OpenRouterReferer, Proxy: cfg.OpenRouterProxy})
 	service := assistant.New(calendar, model, quota, cfg.OpenRouterModel, cfg.SmartTaskMaxTokens)
 
-	auth := handlers.NewAuthHandler(users, tokens, cfg, quota, completions)
-	google := handlers.NewGoogleOAuthHandler(cfg, links, tokens)
+	google := handlers.NewGoogleOAuthHandler(cfg, links, users, tokens)
+	auth := handlers.NewAuthHandler(users, tokens, cfg, quota, completions, google)
 	events := handlers.NewCalendarEventsHandler(calendar, users, completions)
 	tasks := handlers.NewTasksHandler(cfg, calendar, users, service, jobs)
 	backlog := handlers.NewBacklogIdeasHandler(tasks, repository.NewBacklogIdeaRepository(db))
@@ -111,6 +114,7 @@ func wire(ctx context.Context, mux *http.ServeMux, cfg config.Config, db *sql.DB
 	mux.Handle("GET /api/auth/me/xp-rank", protect(auth.MeXpRank))
 	mux.Handle("GET /api/auth/me/stats", protect(auth.MeStats))
 	mux.HandleFunc("GET /api/auth/google/start", google.Start)
+	mux.HandleFunc("GET /api/auth/google/login", google.StartLogin)
 	mux.HandleFunc("GET /api/auth/google/callback", google.Callback)
 	mux.Handle("GET /api/auth/google/status", protect(google.Status))
 

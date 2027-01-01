@@ -241,6 +241,11 @@ form.who {
   justify-self: start;
 }
 
+/* Край надписи, а не невидимой кнопки, встаёт по общей линии */
+.remove {
+  margin-left: calc(var(--s3) * -1);
+}
+
 .legal {
   display: grid;
   justify-items: start;

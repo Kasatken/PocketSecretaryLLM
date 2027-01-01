@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/hex"
+	"errors"
 	"log"
 	"net/url"
 	"os"
@@ -75,18 +76,39 @@ type Config struct {
 	AvatarMaxBytes int64
 
 	// TokenEncryptionKey — 32-байтовый ключ (64 hex-символа) для AES-256-GCM шифрования
-	// OAuth refresh-токенов в БД. Если не задан, шифрование отключено (dev-режим).
+	// OAuth refresh-токенов в БД. Не задан — токены лежат открыто; Validate допускает это только без COOKIE_SECURE.
 	TokenEncryptionKey []byte
+	tokenKeyErr        error // ключ задан, но с опечаткой
 }
 
+// Validate говорит, можно ли запускаться с такими настройками. Ошибка здесь дешевле, чем токены
+// пользователей, которые месяц пролежали открытыми, потому что предупреждение в журнале никто не прочитал.
+func (c Config) Validate() error {
+	switch {
+	case c.JWTAccessSecret == devAccessSecret || c.JWTRefreshSecret == devRefreshSecret:
+		return errors.New("JWT_ACCESS_SECRET и JWT_REFRESH_SECRET установлены в небезопасные значения по умолчанию: задайте реальные секреты")
+	case c.tokenKeyErr != nil:
+		return c.tokenKeyErr
+	case c.CookieSecure && len(c.TokenEncryptionKey) == 0:
+		return errors.New("не задан TOKEN_ENCRYPTION_KEY: токены Google легли бы в базу открытым текстом. Создайте ключ: openssl rand -hex 32")
+	}
+	return nil
+}
+
+const (
+	devAccessSecret  = "dev-access-secret"
+	devRefreshSecret = "dev-refresh-secret"
+)
+
 func Load() Config {
+	tokenKey, tokenKeyErr := parseHexKey(os.Getenv("TOKEN_ENCRYPTION_KEY"))
 	return Config{
 		Port:             getEnv("PORT", "8080"),
 		DatabaseURL:      os.Getenv("DATABASE_URL"),
 		DBMaxConns:       max(getEnvInt("DB_MAX_CONNS", 20), 1),
 		AllowedOrigin:    getEnv("CORS_ALLOWED_ORIGIN", "http://localhost:5173"),
-		JWTAccessSecret:  getEnv("JWT_ACCESS_SECRET", "dev-access-secret"),
-		JWTRefreshSecret: getEnv("JWT_REFRESH_SECRET", "dev-refresh-secret"),
+		JWTAccessSecret:  getEnv("JWT_ACCESS_SECRET", devAccessSecret),
+		JWTRefreshSecret: getEnv("JWT_REFRESH_SECRET", devRefreshSecret),
 		AccessTTL:        time.Duration(getEnvInt("ACCESS_TTL_MIN", 15)) * time.Minute,
 		RefreshTTL:       time.Duration(getEnvInt("REFRESH_TTL_DAYS", 14)) * 24 * time.Hour,
 		CookieSecure:     getEnv("COOKIE_SECURE", "false") == "true",
@@ -116,7 +138,8 @@ func Load() Config {
 
 		UploadDir:          getEnv("UPLOAD_DIR", "./uploads"),
 		AvatarMaxBytes:     int64(getEnvInt("AVATAR_MAX_BYTES", 2_000_000)),
-		TokenEncryptionKey: parseHexKey(os.Getenv("TOKEN_ENCRYPTION_KEY")),
+		TokenEncryptionKey: tokenKey,
+		tokenKeyErr:        tokenKeyErr,
 	}
 }
 
@@ -133,19 +156,18 @@ func localURL(raw string) string {
 	return raw
 }
 
-// parseHexKey декодирует 64-символьный hex-ключ в 32 байта.
-// Если строка пустая — возвращает nil (шифрование отключено).
-func parseHexKey(s string) []byte {
+// parseHexKey декодирует 64-символьный hex-ключ в 32 байта. Пустая строка — ключа нет (nil).
+// Само значение в ошибку не попадает: она уйдёт в журнал.
+func parseHexKey(s string) ([]byte, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return nil
+		return nil, nil
 	}
 	b, err := hex.DecodeString(s)
 	if err != nil || len(b) != 32 {
-		log.Printf("WARNING: TOKEN_ENCRYPTION_KEY невалиден (нужно 64 hex-символа) — шифрование токенов отключено")
-		return nil
+		return nil, errors.New("TOKEN_ENCRYPTION_KEY задан с ошибкой: нужны 64 символа 0–9 и a–f. Создайте ключ: openssl rand -hex 32")
 	}
-	return b
+	return b, nil
 }
 
 func getEnv(key, fallback string) string {

@@ -36,6 +36,8 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		h.meGet(w, r)
 	case http.MethodPatch:
 		h.patchProfile(w, r)
+	case http.MethodDelete:
+		h.deleteAccount(w, r)
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}

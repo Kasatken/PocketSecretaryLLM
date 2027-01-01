@@ -23,11 +23,15 @@ type GoogleOAuthHandler struct {
 	cfg    config.Config
 	tokens *security.TokenManager
 	repo   *repository.GoogleCalendarRepository
+	users  *repository.UserRepository
 	oauth  *oauth2.Config
+	login  *oauth2.Config // то же и ещё имя: при входе из него получается новый аккаунт
 }
 
-func NewGoogleOAuthHandler(cfg config.Config, repo *repository.GoogleCalendarRepository, tm *security.TokenManager) *GoogleOAuthHandler {
-	return &GoogleOAuthHandler{cfg: cfg, tokens: tm, repo: repo, oauth: newGoogleOAuthConfig(cfg)}
+func NewGoogleOAuthHandler(cfg config.Config, repo *repository.GoogleCalendarRepository, users *repository.UserRepository, tm *security.TokenManager) *GoogleOAuthHandler {
+	login := newGoogleOAuthConfig(cfg)
+	login.Scopes = append(login.Scopes, "profile")
+	return &GoogleOAuthHandler{cfg: cfg, tokens: tm, repo: repo, users: users, oauth: newGoogleOAuthConfig(cfg), login: login}
 }
 
 func newGoogleOAuthConfig(cfg config.Config) *oauth2.Config {
@@ -64,12 +68,12 @@ func (h *GoogleOAuthHandler) Start(w http.ResponseWriter, r *http.Request) {
 		h.redirectError(w, r, "not_configured")
 		return
 	}
-	userID, ok := h.sessionUser(r)
+	session, ok := h.session(r)
 	if !ok {
 		http.Redirect(w, r, h.appURL("/login", nil), http.StatusFound)
 		return
 	}
-	state, err := h.tokens.IssueGoogleOAuthState(userID)
+	state, err := h.tokens.IssueGoogleOAuthState(session.UserID)
 	if err != nil {
 		http.Error(w, "failed to issue state", http.StatusInternalServerError)
 		return
@@ -82,19 +86,18 @@ func (h *GoogleOAuthHandler) Start(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, authURL, http.StatusFound)
 }
 
-// sessionUser — кто вошёл в этом браузере (по HttpOnly-cookie).
-func (h *GoogleOAuthHandler) sessionUser(r *http.Request) (int64, bool) {
+// session — кто вошёл в этом браузере (по HttpOnly-cookie).
+func (h *GoogleOAuthHandler) session(r *http.Request) (*security.Claims, bool) {
 	cookie, err := r.Cookie("refresh_token")
 	if err != nil {
-		return 0, false
+		return nil, false
 	}
 	claims, err := h.tokens.ParseRefreshToken(cookie.Value)
-	if err != nil {
-		return 0, false
-	}
-	return claims.UserID, true
+	return claims, err == nil
 }
 
+// Callback — сюда Google возвращает и после привязки календаря, и после входа: адрес возврата
+// в настройках Google один, а различает их параметр state.
 func (h *GoogleOAuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -105,6 +108,10 @@ func (h *GoogleOAuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
+	if st, err := h.tokens.ParseGoogleLoginState(q.Get("state")); err == nil {
+		h.finishLogin(w, r, st)
+		return
+	}
 	if errMsg := q.Get("error"); errMsg != "" {
 		h.redirectError(w, r, errMsg)
 		return
@@ -122,12 +129,18 @@ func (h *GoogleOAuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 	// Завершить привязку должен тот же человек, который её начал. Иначе злоумышленник пришлёт жертве
 	// свою ссылку на согласие Google и получит доступ к её календарю.
-	if userID, ok := h.sessionUser(r); !ok || userID != stClaims.UserID {
+	session, ok := h.session(r)
+	if !ok || session.UserID != stClaims.UserID {
 		h.redirectError(w, r, "bad_state")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
+	// Отозванная сессия не должна успеть привязать к аккаунту чужой календарь.
+	if user, err := h.users.FindByID(ctx, session.UserID); err != nil || user == nil || !session.IssuedSince(user.SessionsValidAfter) {
+		h.redirectError(w, r, "bad_state")
+		return
+	}
 
 	tok, err := h.oauth.Exchange(ctx, code)
 	if err != nil {
@@ -212,8 +225,12 @@ func (h *GoogleOAuthHandler) appURL(path string, query url.Values) string {
 }
 
 type googleUserInfo struct {
-	Sub   string `json:"sub"`
-	Email string `json:"email"`
+	Sub           string `json:"sub"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
+	Name          string `json:"name"`
+	// Domain заполнен у рабочих аккаунтов (Google Workspace).
+	Domain string `json:"hd"`
 }
 
 func (h *GoogleOAuthHandler) fetchUserInfo(ctx context.Context, accessToken string) (*googleUserInfo, error) {

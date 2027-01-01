@@ -26,6 +26,9 @@ type AuthHandler struct {
 	promoLimiter *middleware.RateLimiter
 	smartTasks   *repository.SmartTaskRepository
 	completions  *repository.CalendarCompletionRepository
+
+	google        *GoogleOAuthHandler
+	deleteLimiter *middleware.RateLimiter // при удалении спрашивается пароль: без предела его можно было бы подбирать
 }
 
 type credentials struct {
@@ -40,7 +43,7 @@ type registerPayload struct {
 	Timezone    string `json:"timezone"` // таймзона устройства: без неё «завтра в 10» попадёт не в те часы
 }
 
-func NewAuthHandler(users *repository.UserRepository, tokens *security.TokenManager, cfg config.Config, smartTasks *repository.SmartTaskRepository, completions *repository.CalendarCompletionRepository) *AuthHandler {
+func NewAuthHandler(users *repository.UserRepository, tokens *security.TokenManager, cfg config.Config, smartTasks *repository.SmartTaskRepository, completions *repository.CalendarCompletionRepository, google *GoogleOAuthHandler) *AuthHandler {
 	return &AuthHandler{
 		users:        users,
 		tokens:       tokens,
@@ -49,6 +52,9 @@ func NewAuthHandler(users *repository.UserRepository, tokens *security.TokenMana
 		promoLimiter: middleware.NewRateLimiter(10, time.Minute),
 		smartTasks:   smartTasks,
 		completions:  completions,
+
+		google:        google,
+		deleteLimiter: middleware.NewRateLimiter(10, time.Minute),
 	}
 }
 
@@ -157,6 +163,10 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "user not found", http.StatusUnauthorized)
 		return
 	}
+	if !claims.IssuedSince(user.SessionsValidAfter) {
+		http.Error(w, "session is revoked", http.StatusUnauthorized)
+		return
+	}
 
 	h.respondWithSession(w, r, user)
 }
@@ -167,15 +177,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     "refresh_token",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   h.cfg.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   -1,
-	})
+	clearSessionCookie(w, h.cfg)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -185,24 +187,42 @@ func (h *AuthHandler) respondWithSession(w http.ResponseWriter, r *http.Request,
 		http.Error(w, "failed to issue access token", http.StatusInternalServerError)
 		return
 	}
-	refreshToken, refreshExpiresAt, err := h.tokens.IssueRefreshToken(user.ID)
-	if err != nil {
+	if err := setSessionCookie(w, h.cfg, h.tokens, user.ID); err != nil {
 		http.Error(w, "failed to issue refresh token", http.StatusInternalServerError)
 		return
 	}
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "refresh_token",
-		Value:    refreshToken,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   h.cfg.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-		Expires:  refreshExpiresAt,
-	})
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"access_token": accessToken,
 		"user":         h.userJSONForResponse(r.Context(), user.ID, user),
+	})
+}
+
+// setSessionCookie начинает сессию в этом браузере.
+func setSessionCookie(w http.ResponseWriter, cfg config.Config, tokens *security.TokenManager, userID int64) error {
+	token, expires, err := tokens.IssueRefreshToken(userID)
+	if err != nil {
+		return err
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   cfg.CookieSecure,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  expires,
+	})
+	return nil
+}
+
+func clearSessionCookie(w http.ResponseWriter, cfg config.Config) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   cfg.CookieSecure,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   -1,
 	})
 }
 

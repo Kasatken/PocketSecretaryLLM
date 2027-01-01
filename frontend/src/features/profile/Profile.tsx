@@ -12,6 +12,7 @@ import { Avatar, Button, SelectField, Skeleton, Spinner, TextArea, TextField, cx
 import { toast, toastError } from '../../ui/toast'
 import { levelShare, xpToNext } from '../progress/celebrate'
 import { logout, nameOf, redeemPromo, updateProfile, uploadAvatar, useUser, type User } from '../session/session'
+import { DeleteAccount } from './DeleteAccount'
 import { Week } from './Week'
 import s from './Profile.module.css'
 
@@ -36,7 +37,7 @@ export default function Profile() {
         <Preferences user={user} />
         <Plan user={user} />
         <Appearance />
-        <Exit />
+        <Exit user={user} />
       </aside>
     </div>
   )
@@ -316,7 +317,7 @@ function Appearance() {
   )
 }
 
-function Exit() {
+function Exit({ user }: { user: User }) {
   const [busy, setBusy] = useState(false)
   const pressed = useRef(false)
   const leave = async () => {
@@ -340,6 +341,9 @@ function Exit() {
         <Link to="/privacy">Политика конфиденциальности</Link>
         <Link to="/personal-data">Согласие на обработку данных</Link>
       </p>
+      <div className={s.remove}>
+        <DeleteAccount user={user} />
+      </div>
     </div>
   )
 }

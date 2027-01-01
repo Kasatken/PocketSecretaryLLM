@@ -21,6 +21,7 @@ func publicUserJSON(u *models.User) map[string]interface{} {
 		"experience_points":    u.ExperiencePoints,
 		"level":                u.Level,
 		"plan":                 u.Plan,
+		"has_password":         u.PasswordHash != "", // нет — человек входит через Google
 		"created_at":           u.CreatedAt.UTC().Format(time.RFC3339),
 		"updated_at":           u.UpdatedAt.UTC().Format(time.RFC3339),
 	}

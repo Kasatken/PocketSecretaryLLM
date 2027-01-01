@@ -1,6 +1,7 @@
 import { api, configureAuth, publicApi, refreshAccess, setAccessToken, ApiError } from '../../api/client'
 import { deviceTimezone } from '../../lib/dates'
 import { createStore, useStore } from '../../lib/store'
+import { googleReturn } from './googleLogin'
 
 export type AiQuota = { used: number; limit: number; resets_at: string }
 
@@ -16,6 +17,8 @@ export type User = {
   experience_points: number
   level: number
   plan: string
+  /** false — входит через Google, пароля нет. */
+  has_password?: boolean
   created_at?: string
   updated_at?: string
   last_login_at?: string | null
@@ -91,9 +94,9 @@ configureAuth(async () => {
   }
 })
 
-/** Восстанавливает вход по cookie. Вызывается один раз при запуске; гостя, который уже был здесь, не переспрашиваем. */
+/** Восстанавливает вход по cookie. Вызывается один раз при запуске; гостя, который уже был здесь, не переспрашиваем — если только он не вернулся от Google. */
 export async function restore() {
-  if (isKnownGuest()) return leave()
+  if (isKnownGuest() && !googleReturn(window.location.search)?.in) return leave()
   if (session.get().status !== 'user') session.set({ status: 'loading', user: null })
   await refreshAccess().catch(() => {
     if (wasSignedIn()) session.set({ status: 'offline', user: null })
@@ -122,10 +125,21 @@ export async function register(email: string, password: string, displayName: str
 /** Выход. Страница открывается заново: в памяти не остаётся ничего. Нет связи — ошибка: cookie может снять только сервер. */
 export async function logout() {
   await publicApi('/auth/logout', { method: 'POST' })
+  localStorage.removeItem('pomodoro-focus-task')
+  startOver()
+}
+
+/** Удаляет аккаунт навсегда вместе со всем личным, что осталось в этом браузере. */
+export async function deleteAccount(password: string) {
+  await api('/auth/me', { method: 'DELETE', body: { password } })
+  for (const key of [...PERSONAL, LAST_USER]) localStorage.removeItem(key)
+  startOver()
+}
+
+function startOver() {
   localStorage.setItem(SIGNED_IN, '0')
   sessionStorage.removeItem('pocket-text')
-  localStorage.removeItem('pomodoro-focus-task')
-  window.location.assign('/')
+  window.location.assign(import.meta.env.BASE_URL)
 }
 
 /** Сервер прислал свежего пользователя (опыт, профиль). Квоту сохраняем: она приходит не в каждом ответе. */

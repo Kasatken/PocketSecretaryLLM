@@ -2,7 +2,8 @@ import { Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { restore, useSession, wasSignedIn } from '../features/session/session'
 import { Button, Empty } from '../ui'
-import { safeInternalPath } from '../lib/safePath'
+import { googleReturn, pathAfterLogin } from '../features/session/googleLogin'
+import { toast } from '../ui/toast'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useGo } from './nav'
 import { Shell } from './Shell'
@@ -71,7 +72,15 @@ function Guest({ children }: { children: ReactNode }) {
   const go = useGo()
   const wasGuest = useRef(false)
   if (status === 'guest') wasGuest.current = true
-  const target = safeInternalPath((location.state as { from?: string } | null)?.from) ?? '/app'
+  const target = pathAfterLogin(location.search, location.state) ?? '/app'
+  const notice = status === 'user' ? googleReturn(location.search)?.notice : null
+  const told = useRef(false)
+
+  useEffect(() => {
+    if (!notice || told.current) return
+    told.current = true
+    toast(notice, { ttl: 9000 })
+  }, [notice])
 
   useEffect(() => {
     if (status === 'user' && wasGuest.current) void go(target, { replace: true })

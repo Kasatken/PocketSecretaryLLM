@@ -47,6 +47,7 @@ const user: User = {
   experience_points: 1240,
   level: 13,
   plan: 'pro',
+  has_password: false,
   created_at: new Date(Date.now() - 96 * DAY_MS).toISOString(),
   updated_at: new Date().toISOString(),
   last_login_at: new Date().toISOString(),
@@ -349,6 +350,10 @@ async function handle(method: string, url: URL, init?: RequestInit): Promise<Res
     return json(authPayload())
   }
   if (path === '/api/auth/logout') {
+    sessionStorage.setItem(OUT, '1')
+    return json({ ok: true })
+  }
+  if (path === '/api/auth/me' && method === 'DELETE') {
     sessionStorage.setItem(OUT, '1')
     return json({ ok: true })
   }

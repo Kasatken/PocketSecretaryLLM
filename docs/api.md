@@ -43,12 +43,14 @@
 |---|---|
 | `POST /auth/register` | `{email, password, display_name, timezone}` → `{access_token, user}` + cookie |
 | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Вход, продление по cookie, выход |
-| `GET` / `PATCH /auth/me` | Профиль; менять можно `display_name`, `bio`, `personalization_note`, `chronotype`, `timezone` |
+| `GET` / `PATCH /auth/me` | Профиль; менять можно `display_name`, `bio`, `personalization_note`, `chronotype`, `timezone`. `has_password: false` — человек входит через Google |
+| `DELETE /auth/me` | `{password}` → удаляет аккаунт навсегда. Пароль нужен, только если он есть; не подошёл — `403 wrong_password` |
 | `POST /auth/me/avatar` | `multipart/form-data`, поле `avatar`, до 2 МБ, JPEG / PNG / WebP |
 | `POST /auth/me/promo` | `{code}` → тариф Pro |
 | `GET /auth/me/stats`, `GET /auth/me/xp-rank` | Сделано за неделю и всего, серия дней; место по опыту |
 | `GET /auth/google/start` | Обычная ссылка: ведёт на согласие Google. Без входа — на `/login` |
-| `GET /auth/google/callback` | Возвращает на `/app?google=connected` или `/profile?google=error&reason=…` |
+| `GET /auth/google/login?tz=&new=1` | Обычная ссылка: вход через Google. `new=1` — согласия отмечены, аккаунт можно создать |
+| `GET /auth/google/callback` | После привязки возвращает на `/app?google=connected` или `/profile?google=error&reason=…`, после входа — на `/login?google=in` или `/login?google=error&reason=…` |
 | `GET /auth/google/status` | `{configured, linked, google_email?}` |
 
 ## ИИ-тексты

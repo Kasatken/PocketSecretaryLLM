@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 
 	"pocketsecret/security"
@@ -29,14 +30,13 @@ func (r *GoogleCalendarRepository) Upsert(ctx context.Context, userID int64, goo
 	if googleSub == "" {
 		return errors.New("empty google sub")
 	}
-	storedToken := refreshToken
+	storedToken := ""
 	if refreshToken != "" {
 		encrypted, err := security.EncryptToken(r.encKey, refreshToken)
-		if err != nil {
-			log.Printf("token encrypt: %v — saving plaintext", err)
-		} else {
-			storedToken = encrypted
+		if err != nil { // открытым текстом не сохраняем: лучше попросить подключить ещё раз
+			return fmt.Errorf("encrypt token: %w", err)
 		}
+		storedToken = encrypted
 	}
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -82,6 +82,16 @@ func (r *GoogleCalendarRepository) GetByUserID(ctx context.Context, userID int64
 	}
 	row.HasRefresh = rt != ""
 	return &row, nil
+}
+
+// UserIDBySub — к чьему аккаунту подключён календарь этого Google; 0 — ни к чьему.
+func (r *GoogleCalendarRepository) UserIDBySub(ctx context.Context, sub string) (int64, error) {
+	var id int64
+	err := r.db.QueryRowContext(ctx, `SELECT user_id FROM user_google_calendar WHERE google_sub = $1`, sub).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
 }
 
 // RefreshTokenByUserID returns stored OAuth refresh token, or empty string if none.

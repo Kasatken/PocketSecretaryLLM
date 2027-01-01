@@ -84,7 +84,7 @@ To run it with the server, see [docs/configuration.md](docs/configuration.md) (i
 
 ## Status
 
-There is no public server at the moment, the [demo](https://kasatken.github.io/PocketSecretaryLLM/) shows the interface. Known limits: no email confirmation or password reset, recurring tasks go through the model, the rules understand Russian only. The HTTP and SQL layers have little test coverage, the core logic has 80–91%.
+There is no public server at the moment, the [demo](https://kasatken.github.io/PocketSecretaryLLM/) shows the interface. Known limits: email confirmation and account recovery work only through Google sign-in, recurring tasks go through the model, the rules understand Russian only. The HTTP and SQL layers have little test coverage, the core logic has 80–91%.
 
 ## Author
 

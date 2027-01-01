@@ -18,4 +18,6 @@ type User struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	LastLoginAt         *time.Time
+	// SessionsValidAfter — сессии, начатые раньше, больше не действуют.
+	SessionsValidAfter time.Time
 }

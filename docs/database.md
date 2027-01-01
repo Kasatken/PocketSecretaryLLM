@@ -16,7 +16,8 @@
 
 Ядро профиля:
 
-- Идентификация: `email` (уникальный), `password_hash`.
+- Идентификация: `email` (уникальный), `password_hash` (пустой — пароля нет), `google_sub` — аккаунт Google, которым человек входит.
+- `sessions_valid_after`: сессии, начатые раньше, не продлеваются.
 - Профиль: `display_name`, `avatar_url`, `bio`.
 - Геймификация: `experience_points`, `level`.
 - Тариф: `plan` — `free` или `pro` (CHECK).
@@ -30,7 +31,7 @@
 
 ### `user_google_calendar`
 
-Один ряд на пользователя: привязка Google (`google_sub`), подсказка email, **refresh token** Google для вызовов Calendar API.
+Один ряд на пользователя: чей календарь подключён (`google_sub`; может отличаться от того, которым входят), подсказка email, **refresh token** Google для вызовов Calendar API.
 
 ### `user_daily_smart_tasks`
 
@@ -59,6 +60,10 @@
 ### `calendar_event_completions`
 
 Отметка выполнения события Google по `google_event_id` на пользователя; используется для XP и UI «выполнено».
+
+## Удаление аккаунта
+
+`UserRepository.Delete`: строка `users` удаляется, остальное уходит каскадом. Новая таблица с `user_id` обязана иметь `ON DELETE CASCADE`, иначе удаление сломается. Пространства, где есть другие участники, сначала переходят координатору, а если его нет — вступившему раньше всех.
 
 ## Индексы
 
